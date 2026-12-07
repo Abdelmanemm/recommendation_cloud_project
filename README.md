@@ -50,8 +50,15 @@ Coming soon: once the API and frontend exist, this will be a single `docker comp
 
 ## The dataset
 
-We use the **Amazon Reviews: Grocery and Gourmet Food** category.
-The dataset is downloaded by a script into `data/` (see issue NBD-37). It is listed in `.gitignore`, so it is never pushed to GitHub.
+We use the **Grocery and Gourmet Food** category of [Amazon Reviews 2023](https://amazon-reviews-2023.github.io/) (Hou et al., 2024): the 5-core ratings file and the item metadata file.
+Download them (about 1.7 GB, needs Python 3.8+) with:
+
+```bash
+python data/download_data.py
+```
+
+The files go into `data/raw/`, which is in `.gitignore`, so they are never pushed to GitHub.
+See [`data/README.md`](data/README.md) for what each file contains, the licence and terms, and how to cite the dataset.
 
 ## How we work
 
