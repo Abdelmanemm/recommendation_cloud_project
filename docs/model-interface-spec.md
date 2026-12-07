@@ -1,36 +1,42 @@
 # Model Interface and Data Tables Spec (NBD-35)
 
-**Status:** Draft for team review
+**Status:** Updated after review on PR #5
 **Applies to:** all five models (M1–M5), the hybrid (H1), the cold-start layer (H2), the evaluation tool (E1) and the web app.
 
-All models follow the same rules so the app and the evaluation tool can use any of them without special cases.
+All models follow the same rules so the app and the evaluation tool can use any of them without special cases. The interface exists as real code in `recommender/base.py`. Every model imports it from there and does not make its own copy.
 
 ## 1. Model interface
 
-Every model is a Python class with these methods.
+Every model is a class that extends `Recommender` from `recommender/base.py`.
+
+### Required methods
 
 ```python
-class Recommender:
-    def fit(self, train_data) -> None:
-        """Learn from the train data. Called once before any recommendation."""
-
-    def recommend(self, user_id, n=10, exclude_seen=True) -> list[Recommendation]:
-        """Return the top n items for the user, best first.
-        If exclude_seen is True, never return items the user already rated."""
+def fit(self, train_data) -> None
+def recommend(self, user_id, n=10, exclude_seen=True) -> list[Recommendation]
 ```
 
-Models that predict a star rating also provide:
+### Optional methods
+
+A model implements only the optional methods it supports.
 
 ```python
-    def predict(self, user_id, item_id) -> float:
-        """Predicted rating from 1.0 to 5.0."""
+def predict(self, user_id, item_id) -> float
+def recommend_by_filters(self, filters: dict, n=10) -> list[Recommendation]
+def similar_items(self, item_id, n=10) -> list[Recommendation]
 ```
 
-Models that cannot predict ratings (for example popularity or knowledge-based) skip `predict`. E1 skips RMSE and MAE for them.
+| Method | Who implements it | Used by |
+|---|---|---|
+| `predict` | Models that predict a star rating (for example M1, M5) | E1 for RMSE and MAE |
+| `recommend_by_filters` | Knowledge-based model M2 (NBD-43) | "Browse with filters" in the app, and E1 |
+| `similar_items` | Content-based model M3 (NBD-48) | "Similar items" on a product page |
 
-### What `recommend` returns
+E1 skips RMSE and MAE for models without `predict`.
 
-A list of `Recommendation` objects, best first:
+### The `Recommendation` type
+
+Defined in `recommender/base.py` as a dataclass:
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -41,44 +47,60 @@ A list of `Recommendation` objects, best first:
 ### Rules
 
 1. `fit` receives the **ratings** table (and may also receive **users** and **items**). Models never read the validation or test files.
-2. `recommend` must not crash for an unknown user. Return an empty list and let the hybrid (H2) handle cold start.
-3. Results contain no duplicate items and never more than `n` items.
-4. Results are deterministic for the same data (set a random seed).
+2. `recommend` returns an empty list for an unknown user. The cold-start layer (H2) handles that case.
+3. `exclude_seen=True` means: never return items the user rated in the **training** data.
+4. Results contain no duplicate items and never more than `n` items.
+5. Results are deterministic for the same data (set a random seed).
+6. `predict` returns a value between 1.0 and 5.0. For an unknown user or item it returns the **global average rating of the training data**, so RMSE and MAE in E1 never crash.
+
+### The knowledge-based model (M2)
+
+M2 is called with filters and no user id:
+
+```python
+model.recommend_by_filters(
+    {"category": "Snacks", "min_price": 5.0, "max_price": 20.0, "brand": "Acme"},
+    n=10,
+)
+```
+
+All keys are optional. A missing key means no filter on that field. Items with an empty value in a filtered field are left out. It returns a list of `Recommendation`, best first, like every other model. M2 may leave `recommend(user_id, ...)` unimplemented, and callers check which methods a model supports.
 
 ## 2. Data tables
 
-Three tables, stored as CSV files.
+This section defines the **columns** the models see. The file format is not part of this spec: the data is prepared by D2 (CSV or Parquet) and loaded into PostgreSQL by D5 (NBD-44), where the user demographics live in a separate `user_demographics` table with an `is_synthetic` flag. The loader gives the models the columns below.
 
 **users**
 
-| Column | Type | Notes |
-|---|---|---|
-| `user_id` | int | Unique |
-| `age_group` | str | For example `18-24`, `25-34` |
-| `gender` | str | |
-| `city` | str | |
+| Column | Type | Can be empty? | Notes |
+|---|---|---|---|
+| `user_id` | int | No | Unique |
+| `age_group` | str | Yes | For example `18-24`, `25-34`. Synthetic (see `is_synthetic`) |
+| `gender` | str | Yes | Synthetic |
+| `city` | str | Yes | Synthetic |
+| `is_synthetic` | bool | No | True when the demographics were generated, not real |
 
 **items**
 
-| Column | Type | Notes |
-|---|---|---|
-| `item_id` | int | Unique |
-| `title` | str | |
-| `category` | str | |
-| `price` | float | |
-| `brand` | str | |
-| `description` | str | Used by content-based model |
+| Column | Type | Can be empty? | Notes |
+|---|---|---|---|
+| `item_id` | int | No | Unique |
+| `title` | str | No | |
+| `category` | str | Yes | M2 filters on this |
+| `price` | float | Yes | Many items have no price. M2 filters on this |
+| `brand` | str | Yes | Comes from the dataset's `store` field. M2 filters on this |
+| `description` | str | Yes | Used by the content-based model. Treat empty as an empty string |
 
 **ratings**
 
-| Column | Type | Notes |
-|---|---|---|
-| `user_id` | int | Refers to users |
-| `item_id` | int | Refers to items |
-| `rating` | int | 1 to 5 |
-| `time` | timestamp | When the rating was made |
+| Column | Type | Can be empty? | Notes |
+|---|---|---|---|
+| `user_id` | int | No | Refers to users |
+| `item_id` | int | No | Refers to items |
+| `rating` | int | No | 1 to 5 |
+| `time` | int | No | Unix time in **milliseconds**, as in the raw data. Not converted |
 
-One row per user and item pair. Train, validation and test files use the same columns.
+One row per user and item pair. Train, validation and test files use the same columns. Missing values are left empty. They are never replaced with zero or a placeholder.
 
 ## 3. Reasons
 
@@ -94,6 +116,6 @@ The hybrid keeps the reason of the model that contributed most to the final scor
 
 ## 4. Done when
 
-* This spec is merged into the `docs` folder.
-* Each model owner has read it and agreed (reply or approve in the pull request).
+* This spec and `recommender/base.py` are merged into the repo.
+* Each model owner (M1 to M5) has read it and approved the pull request.
 * Changes after that go through a pull request and are announced to all owners.
