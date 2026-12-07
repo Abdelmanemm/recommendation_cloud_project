@@ -101,7 +101,7 @@ This is the part we're likely to be asked about in the discussion.
 | 4 | **`m7i-flex.large`** (2 vCPU, 8 GB) | Launch instance | Recommender models (similarity matrices, embeddings) need RAM. 8 GB is comfortable, and this type is allowed on the AWS Free plan. |
 | 5 | **Key pair (ED25519, `.pem`)** | Launch instance | Login uses public-key cryptography, not passwords. AWS puts the public key on the server; only whoever holds the private `.pem` can log in. |
 | 6 | **Security group**: inbound 22, 80, 443 | Launch instance | AWS's firewall, in front of the VM. Everything not listed is blocked. 80/443 are open to everyone (it's a website). 22 is open too, but password login is disabled on EC2's Ubuntu, so only key holders get in. |
-| 7 | **30 GB gp3 disk** | Launch instance | The default 8 GB is too small for the dataset (~1.6 GB compressed, more unpacked) plus Docker images. |
+| 7 | **30 GB gp3 disk** | Launch instance | The default 8 GB is too small for the dataset (~1.6 GB: a 229 MB ratings CSV and a 1.4 GB metadata JSONL), Docker images, and the models we build from it. |
 | 8 | **Elastic IP** `16.170.130.161` | EC2 → Elastic IPs | A normal public IP changes every stop/start. An Elastic IP is fixed, so the address we give people keeps working. |
 | 9 | **Run [`deploy/setup_server.sh`](../deploy/setup_server.sh)** | On the server via SSH | Installs everything in a repeatable way (see below). |
 
