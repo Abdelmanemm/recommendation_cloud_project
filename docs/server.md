@@ -7,16 +7,15 @@ We only need it until the project discussion on **15 Dec 2026**. After that we d
 
 ## Server details
 
-Fill these in once the server exists.
-
 | What            | Value                                |
 | --------------- | ------------------------------------ |
-| Public IP       | `TODO` (Elastic IP, does not change) |
-| Region          | `TODO` (e.g. `eu-central-1`)         |
-| Instance type   | `TODO` (e.g. `m7i-flex.large`)       |
+| Public IP       | `16.170.130.161` (Elastic IP, does not change) |
+| Region          | `eu-north-1` (Stockholm)             |
+| Instance type   | `m7i-flex.large` (2 vCPU, 8 GB RAM, 30 GB gp3 disk, 2 GB swap) |
 | OS              | Ubuntu Server 24.04 LTS              |
 | Login user      | `ubuntu`                             |
-| Owner (AWS)     | `TODO` (the teammate with the AWS account) |
+| Owner (AWS)     | Abdelmanem                           |
+| Test page       | http://16.170.130.161                |
 
 ## How teammates log in
 
@@ -39,7 +38,7 @@ Everyone uses **their own SSH key**. We don't pass the AWS `.pem` file around.
 4. Log in:
 
    ```bash
-   ssh ubuntu@<server-ip>
+   ssh ubuntu@16.170.130.161
    ```
 
 To remove someone, delete their line from `~/.ssh/authorized_keys`.
@@ -99,6 +98,8 @@ bash setup_server.sh
 
 - `docker run hello-world` works on the server (log out and in again first so you don't need `sudo`).
 - Open `http://<server-ip>` from your phone (on mobile data, not the same Wi-Fi). You should see **"Nabd server is up"**.
+
+> **Seeing a `tedata.net` page instead?** Some home internet providers (e.g. TE Data / WE) intercept plain `http://` traffic and show their own notice page. The server is fine. Try mobile data or another network. HTTPS on port 443 avoids this once we set it up.
 
 ## Costs
 
