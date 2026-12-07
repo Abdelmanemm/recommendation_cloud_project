@@ -16,6 +16,7 @@ Built by team **Nabd** as a college project.
 | `frontend/`    | The web interface.                                                      |
 | `docker/`      | Dockerfiles and Compose files.                                          |
 | `docs/`        | Reports, diagrams and design notes.                                     |
+| `deploy/`      | Server setup scripts. See [docs/server.md](docs/server.md) for the AWS server. |
 
 ## Getting started
 
