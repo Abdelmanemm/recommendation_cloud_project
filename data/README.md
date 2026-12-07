@@ -29,7 +29,7 @@ How the script makes sure everyone gets the same files:
 - If a download stops halfway, run the script again and it continues where it stopped.
 - `python data/download_data.py --verify` only checks the files you already have. `--force` downloads everything again.
 
-You need about 1.7 GB of free disk space.
+You need about 1.6 GB of free disk space.
 
 ## Licence and terms
 
