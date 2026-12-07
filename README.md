@@ -4,7 +4,7 @@ A **hybrid recommender web app** built on the Amazon Reviews dataset (Grocery an
 It combines collaborative filtering (what similar users liked) with content-based filtering (product text and metadata).
 The whole stack runs in Docker containers and is deployed on an Ubuntu server.
 
-Built by team **Nabd** as a college project.
+This is the common project for two of our courses this semester: the **Recommendation** course and the **Cloud** course.
 
 ## Repository layout
 
@@ -35,14 +35,14 @@ cd recommendation_cloud_project
 ### 2. Check Docker works ("hello world")
 
 ```bash
-docker build -t nabd-hello -f docker/Dockerfile.hello .
-docker run --rm nabd-hello
+docker build -t rec-cloud-hello -f docker/Dockerfile.hello .
+docker run --rm rec-cloud-hello
 ```
 
 You should see:
 
 ```
-Hello from Nabd - recommendation_cloud_project is set up!
+Hello from the Recommendation & Cloud project - setup works!
 ```
 
 ### 3. Run the app
