@@ -1,1 +1,74 @@
 # recommendation_cloud_project
+
+A **hybrid recommender web app** built on the Amazon Reviews dataset (Grocery and Gourmet Food category).
+It combines collaborative filtering (what similar users liked) with content-based filtering (product text and metadata).
+The whole stack runs in Docker containers and is deployed on an Ubuntu server.
+
+Built by team **Nabd** as a college project.
+
+## Repository layout
+
+| Folder         | What goes here                                                          |
+| -------------- | ----------------------------------------------------------------------- |
+| `data/`        | Scripts that download and prepare the dataset. **Data files are never committed.** |
+| `recommender/` | Model code: collaborative, content-based and hybrid recommenders.       |
+| `api/`         | Backend service that serves recommendations over HTTP.                  |
+| `frontend/`    | The web interface.                                                      |
+| `docker/`      | Dockerfiles and Compose files.                                          |
+| `docs/`        | Reports, diagrams and design notes.                                     |
+
+## Getting started
+
+### Requirements
+
+- [Git](https://git-scm.com/downloads)
+- [Docker](https://docs.docker.com/get-docker/) (Docker Desktop on Windows/macOS, Docker Engine on Ubuntu)
+
+### 1. Clone the repo
+
+```bash
+git clone https://github.com/Abdelmanemm/recommendation_cloud_project.git
+cd recommendation_cloud_project
+```
+
+### 2. Check Docker works ("hello world")
+
+```bash
+docker build -t nabd-hello -f docker/Dockerfile.hello .
+docker run --rm nabd-hello
+```
+
+You should see:
+
+```
+Hello from Nabd - recommendation_cloud_project is set up!
+```
+
+### 3. Run the app
+
+Coming soon: once the API and frontend exist, this will be a single `docker compose up` command.
+
+## The dataset
+
+We use the **Amazon Reviews: Grocery and Gourmet Food** category.
+The dataset is downloaded by a script into `data/` (see issue NBD-37). It is listed in `.gitignore`, so it is never pushed to GitHub.
+
+## How we work
+
+1. **Never push straight to `main`.** Create a branch for each task:
+   ```bash
+   git checkout main && git pull
+   git checkout -b <your-name>/nbd-<issue-number>-short-description
+   ```
+2. Commit your work and push the branch:
+   ```bash
+   git push -u origin <branch-name>
+   ```
+3. **Open a pull request** into `main` and link the Linear issue (for example `NBD-33`) in the title or description.
+4. **At least one teammate reviews and approves** the pull request before it is merged.
+5. After merging, delete the branch.
+
+Other rules:
+
+- Do not commit datasets, trained models, `.env` files or secrets.
+- Keep pull requests small: one task per pull request.
