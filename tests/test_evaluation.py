@@ -4,6 +4,8 @@ Run with:  python -m unittest discover tests
 """
 
 import math
+import os
+import tempfile
 import unittest
 
 import pandas as pd
@@ -14,6 +16,7 @@ from recommender.evaluation import (
     mae,
     ndcg_at_k,
     precision_at_k,
+    read_table,
     recall_at_k,
     rmse,
 )
@@ -129,6 +132,29 @@ class EvaluateModelTests(unittest.TestCase):
         model = FixedModel(["A"])
         evaluate_model(model, self.train, self.eval, ks=(5,))
         self.assertIs(model.train_data, self.train)
+
+
+class ReadTableTests(unittest.TestCase):
+    def setUp(self):
+        self.df = pd.DataFrame(
+            {"user_id": [1, 2], "item_id": [3, 4], "rating": [5, 4], "time": [10, 20]}
+        )
+
+    def test_reads_csv(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "r.csv")
+            self.df.to_csv(path, index=False)
+            pd.testing.assert_frame_equal(read_table(path), self.df)
+
+    def test_reads_parquet(self):
+        try:
+            import pyarrow  # noqa: F401
+        except ImportError:
+            self.skipTest("pyarrow is not installed (pip install pyarrow)")
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "r.parquet")
+            self.df.to_parquet(path, index=False)
+            pd.testing.assert_frame_equal(read_table(path), self.df)
 
 
 if __name__ == "__main__":

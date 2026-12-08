@@ -7,7 +7,11 @@ models that predict ratings, RMSE and MAE.
 Run it with one command (from the repo root):
 
     python -m recommender.evaluation --model my_module:MyModel \
-        --train data/train.csv --eval data/validation.csv
+        --train data/clean/ratings_train.parquet --eval data/clean/ratings_val.parquet
+
+The files can be Parquet (the format of the NBD-41 split in data/clean) or CSV.
+They need the columns user_id, item_id, rating, time. Reading Parquet needs
+the pyarrow package (pip install pyarrow).
 
 Rules used (decided for NBD-45, change them here in one place):
 
@@ -172,17 +176,24 @@ def _load_model(spec):
     return getattr(importlib.import_module(module_name), class_name)()
 
 
-def main(argv=None):
+def read_table(path):
+    """Read a ratings file. Parquet or CSV, chosen by the file extension."""
     import pandas as pd
 
+    if str(path).lower().endswith(".parquet"):
+        return pd.read_parquet(path)
+    return pd.read_csv(path)
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description="Score a recommender model (E1).")
     parser.add_argument("--model", required=True, help="package.module:ClassName")
-    parser.add_argument("--train", required=True, help="training ratings CSV")
-    parser.add_argument("--eval", required=True, help="validation or test ratings CSV")
+    parser.add_argument("--train", required=True, help="training ratings (.parquet or .csv)")
+    parser.add_argument("--eval", required=True, help="validation or test ratings (.parquet or .csv)")
     args = parser.parse_args(argv)
 
-    train = pd.read_csv(args.train)
-    eval_data = pd.read_csv(args.eval)
+    train = read_table(args.train)
+    eval_data = read_table(args.eval)
     results = evaluate_model(_load_model(args.model), train, eval_data)
     print(format_results(results))
 
