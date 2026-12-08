@@ -93,19 +93,6 @@ def mae(actual, predicted):
 # Evaluating a model
 # ---------------------------------------------------------------------------
 
-def _supports(model, method_name, *args, **kwargs):
-    """True if the model implements the optional method (no NotImplementedError)."""
-    try:
-        getattr(model, method_name)(*args, **kwargs)
-    except NotImplementedError:
-        return False
-    except Exception:
-        # The method exists but failed on this sample call. Let the real run
-        # show the error instead of hiding it here.
-        return True
-    return True
-
-
 def evaluate_model(model, train_data, eval_data, ks=KS, liked_threshold=LIKED_THRESHOLD):
     """Fit the model on train_data and score it on eval_data.
 
@@ -118,6 +105,12 @@ def evaluate_model(model, train_data, eval_data, ks=KS, liked_threshold=LIKED_TH
          "rmse": 0.98, "mae": 0.75, "users_evaluated": 1234}
     RMSE and MAE are left out for models without predict().
     """
+    if not model.supports("recommend"):
+        raise ValueError(
+            "This model has no recommend(user_id, ...), so it cannot be scored here. "
+            "(Filter-based models such as M2 are not covered yet.)"
+        )
+
     model.fit(train_data)
 
     liked = {}
@@ -144,8 +137,7 @@ def evaluate_model(model, train_data, eval_data, ks=KS, liked_threshold=LIKED_TH
     }
     results["users_evaluated"] = users_evaluated
 
-    first = next(eval_data.itertuples(index=False), None)
-    if first is not None and _supports(model, "predict", first.user_id, first.item_id):
+    if model.supports("predict") and len(eval_data) > 0:
         actual = [row.rating for row in eval_data.itertuples(index=False)]
         predicted = [
             model.predict(row.user_id, row.item_id)

@@ -75,11 +75,10 @@ class MetricTests(unittest.TestCase):
 
 
 class FixedModel(Recommender):
-    """Always recommends the same list. Predicts a fixed rating."""
+    """Always recommends the same list. Has no predict()."""
 
-    def __init__(self, items, rating=None):
+    def __init__(self, items):
         self.items = items
-        self.rating = rating
 
     def fit(self, train_data):
         self.train_data = train_data
@@ -87,10 +86,26 @@ class FixedModel(Recommender):
     def recommend(self, user_id, n=10, exclude_seen=True):
         return [Recommendation(i, 1.0, "test") for i in self.items[:n]]
 
+
+class FixedRatingModel(FixedModel):
+    """Same as FixedModel, but also predicts a fixed rating."""
+
+    def __init__(self, items, rating):
+        super().__init__(items)
+        self.rating = rating
+
     def predict(self, user_id, item_id):
-        if self.rating is None:
-            raise NotImplementedError
         return self.rating
+
+
+class FilterOnlyModel(Recommender):
+    """Like M2: only recommend_by_filters, no recommend(user_id)."""
+
+    def fit(self, train_data):
+        pass
+
+    def recommend_by_filters(self, filters, n=10):
+        return []
 
 
 class EvaluateModelTests(unittest.TestCase):
@@ -123,15 +138,32 @@ class EvaluateModelTests(unittest.TestCase):
         self.assertNotIn("mae", res)
 
     def test_rmse_mae_present_with_predict(self):
-        res = evaluate_model(FixedModel(["A"], rating=4.0), self.train, self.eval, ks=(5,))
+        res = evaluate_model(FixedRatingModel(["A"], 4.0), self.train, self.eval, ks=(5,))
         # real ratings 5, 2, 4, 5, 3 against 4.0 -> errors 1, 2, 0, 1, 1
         self.assertAlmostEqual(res["mae"], 1.0)
         self.assertAlmostEqual(res["rmse"], math.sqrt(7 / 5))
+
+    def test_model_without_recommend_gives_clear_error(self):
+        with self.assertRaises(ValueError):
+            evaluate_model(FilterOnlyModel(), self.train, self.eval)
 
     def test_model_is_fitted_on_train_data(self):
         model = FixedModel(["A"])
         evaluate_model(model, self.train, self.eval, ks=(5,))
         self.assertIs(model.train_data, self.train)
+
+
+class SupportsTests(unittest.TestCase):
+    def test_supports_only_overridden_methods(self):
+        plain = FixedModel(["A"])
+        rating = FixedRatingModel(["A"], 4.0)
+        filters = FilterOnlyModel()
+        self.assertTrue(plain.supports("recommend"))
+        self.assertFalse(plain.supports("predict"))
+        self.assertTrue(rating.supports("predict"))
+        self.assertFalse(rating.supports("similar_items"))
+        self.assertFalse(filters.supports("recommend"))
+        self.assertTrue(filters.supports("recommend_by_filters"))
 
 
 class ReadTableTests(unittest.TestCase):
