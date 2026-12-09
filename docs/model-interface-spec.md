@@ -28,11 +28,11 @@ def similar_items(self, item_id, n=10) -> list[Recommendation]
 
 | Method | Who implements it | Used by |
 |---|---|---|
-| `predict` | Models that predict a star rating (for example M1, M5) | E1 for RMSE and MAE |
-| `recommend_by_filters` | Knowledge-based model M2 (NBD-43) | "Browse with filters" in the app, and E1 |
+| `predict` | Models that predict a star rating (for example M4, M5) | E1 for RMSE and MAE |
+| `recommend_by_filters` | Knowledge-based model M2 (NBD-43) | "Browse with filters" in the app |
 | `similar_items` | Content-based model M3 (NBD-48) | "Similar items" on a product page |
 
-E1 skips RMSE and MAE for models without `predict`.
+Check what a model supports with `model.supports("method_name")`. It returns True when the model defines that method, so there is nothing to maintain. E1 uses it to skip RMSE and MAE for models without `predict`.
 
 ### The `Recommendation` type
 
@@ -64,7 +64,7 @@ model.recommend_by_filters(
 )
 ```
 
-All keys are optional. A missing key means no filter on that field. Items with an empty value in a filtered field are left out. It returns a list of `Recommendation`, best first, like every other model. M2 may leave `recommend(user_id, ...)` unimplemented, and callers check which methods a model supports.
+All keys are optional. A missing key means no filter on that field. Items with an empty value in a filtered field are left out. It returns a list of `Recommendation`, best first, like every other model. M2 may leave `recommend(user_id, ...)` unimplemented. Callers check with `model.supports("recommend")` or `model.supports("recommend_by_filters")`.
 
 ## 2. Data tables
 

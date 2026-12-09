@@ -19,6 +19,18 @@ class Recommendation:
 class Recommender:
     """Base class. Models override the methods they support."""
 
+    def supports(self, method_name: str) -> bool:
+        """True if this model implements the method (it overrides the base class).
+
+        Use it before calling a method that may not exist on a model, for example:
+            if model.supports("predict"): ...
+            if model.supports("recommend_by_filters"): ...
+        Nothing to maintain: a model supports a method simply by defining it.
+        """
+        own = getattr(type(self), method_name, None)
+        base = getattr(Recommender, method_name, None)
+        return own is not None and own is not base
+
     def fit(self, train_data) -> None:
         """Learn from the training data. Called once before any recommendation.
 
