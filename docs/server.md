@@ -74,6 +74,68 @@ Everyone uses **their own SSH key**; we don't pass the AWS `.pem` around.
 
 To remove someone, delete their line from `~/.ssh/authorized_keys`.
 
+## Project data on the server
+
+The dataset is already on the server, so nobody needs to download 1.6 GB or depend on someone's Google Drive. Everything is **read-only**, so nobody can change the shared copy by mistake.
+
+```
+/srv/rec-cloud/
+├── data/
+│   ├── raw/      Grocery_and_Gourmet_Food.5core.csv, meta_Grocery_and_Gourmet_Food.jsonl  (1.6 GB, from data/download_data.py)
+│   └── clean/    users, items, ratings, user_id_map, item_id_map,
+│                 ratings_train, ratings_val, ratings_test  (.parquet, 45 MB) + SHA256SUMS
+└── scripts/      download_data.py, build_clean_data.py (how the files were made)
+```
+
+The clean files were made with the same code as `notebooks/02_clean_data.ipynb` (NBD-40) and the split code from NBD-41, and they give the same numbers: 60,714 users, 108,733 items, 588,705 ratings, split 438,943 / 74,881 / 74,881. `build_clean_data.py` is that notebook code joined into one script, run in a `python:3.12-slim` container.
+
+### Copy the clean files to your laptop (most people want this)
+
+You need server access first (see [Teammates](#teammates)). From the repo folder on your laptop:
+
+```bash
+mkdir -p data/clean
+scp 'ubuntu@16.170.130.161:/srv/rec-cloud/data/clean/*' data/clean/
+cd data/clean && sha256sum -c SHA256SUMS     # every line should say OK
+```
+
+Then run E1 as usual, for example:
+
+```bash
+python -m recommender.evaluation --model recommender.baselines:PopularityBaseline \
+    --train data/clean/ratings_train.parquet --eval data/clean/ratings_val.parquet
+```
+
+### Use them in Google Colab
+
+Colab can't reach the server with your key easily. Copy the files to your laptop as above, then upload `data/clean` to your Google Drive in a `rec-cloud_data/clean` folder, and in the notebook:
+
+```python
+from google.colab import drive; drive.mount('/content/drive')
+!mkdir -p data/clean && cp /content/drive/MyDrive/rec-cloud_data/clean/*.parquet data/clean/
+```
+
+### Work on the server directly
+
+```bash
+ssh ubuntu@16.170.130.161
+ls /srv/rec-cloud/data/clean
+docker run --rm -it -v /srv/rec-cloud/data:/data:ro python:3.12-slim bash    # a Python shell with the data at /data
+```
+
+Inside containers, mount the data **read-only** (`:ro`). The app containers (NBD-55, NBD-58) should read it from `/srv/rec-cloud/data` the same way.
+
+### Rebuild the files (only if the cleaning rules change)
+
+```bash
+cd /srv/rec-cloud
+python3 data/download_data.py      # skips files that are already there and checks their hashes
+docker run --rm -v /srv/rec-cloud:/w -w /w python:3.12-slim \
+    sh -c "pip install -q pandas pyarrow numpy && python scripts/build_clean_data.py"
+```
+
+Tell the team in Linear before you rebuild, because everyone's results depend on these files.
+
 ## How the server was built (and why)
 
 This is the part we're likely to be asked about in the discussion.

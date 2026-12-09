@@ -60,3 +60,14 @@ Random 15% of users, **seed 42**: **60,714 users, 108,733 items, 588,705 ratings
 - Item details (title, category, price, brand, description) were joined to the items table. Missing values are left empty.
 - Users have no real age group, gender or city, so those columns are empty and `is_synthetic` is False.
 - Output files are in `data/clean` (`users`, `items`, `ratings` and the two id maps, as Parquet). They are not committed to Git.
+
+## Shared copy on the project server
+
+The raw files and all the clean files (including the train, validation and test split) are on the project server at `/srv/rec-cloud/data`. Copy them instead of rebuilding them yourself:
+
+```bash
+mkdir -p data/clean
+scp 'ubuntu@16.170.130.161:/srv/rec-cloud/data/clean/*' data/clean/
+```
+
+You need server access first. See "Project data on the server" in [`docs/server.md`](../docs/server.md).
