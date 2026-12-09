@@ -12,7 +12,12 @@ repeated a few times. Only NumPy is needed.
 Follows the T3 interface in recommender/base.py: fit, recommend, predict.
 Extra for new users (fold-in, no retraining): recommend_for_new_user.
 
-Tune it on the validation set with (slow, many models):
+Two jobs, two trained parts (class M5 combines them):
+* MatrixFactorization (explicit): learns the star values. Used for predict().
+* ImplicitALS: learns who interacted with what. Used for recommend(). Ratings
+  alone rank badly on sparse data, so the ranked lists come from this part.
+
+Tune the ranking part on the validation set (slow, many models):
 
     python -m recommender.matrix_factorization \
         --train data/clean/ratings_train.parquet --val data/clean/ratings_val.parquet
@@ -21,7 +26,7 @@ Or score one setting only (fast), for example:
 
     python -m recommender.matrix_factorization \
         --train data/clean/ratings_train.parquet --val data/clean/ratings_val.parquet \
-        --factors 50 --iterations 5
+        --factors 100 --iterations 5
 """
 
 import argparse
@@ -121,8 +126,13 @@ class MatrixFactorization(Recommender):
         return new_bias, new_factors
 
     def _penalty(self, count):
-        """Penalty for [bias, factors]: bias fixed, factors grow with the rating count."""
-        return np.concatenate([[self.bias_reg], np.full(self.n_factors, self.reg * count)])
+        """Penalty for [bias, factors]: factors grow with the rating count.
+
+        The bias penalty is fixed (bias_reg), or, if bias_reg is None, grows with the
+        rating count like the factors (best for predicting ratings, bad for ranking).
+        """
+        bias = self.reg * count if self.bias_reg is None else self.bias_reg
+        return np.concatenate([[bias], np.full(self.n_factors, self.reg * count)])
 
     # -------------------------------------------------------------- predict
 
@@ -195,6 +205,135 @@ class MatrixFactorization(Recommender):
         ]
 
 
+class ImplicitALS(Recommender):
+    """Ranking model: learns who interacted with what, not the star values.
+
+    Every rating counts as "this user interacted with this item". Higher ratings
+    count more (confidence = 1 + alpha * rating / 5). This is implicit-feedback ALS
+    (Hu, Koren and Volinsky, 2008). It only needs fit() and recommend().
+    """
+
+    def __init__(self, n_factors=50, reg=0.1, alpha=10.0, n_iterations=10, seed=0,
+                 min_item_ratings=5, verbose=False):
+        self.n_factors = n_factors
+        self.reg = reg
+        self.alpha = alpha
+        self.n_iterations = n_iterations
+        self.seed = seed
+        self.min_item_ratings = min_item_ratings
+        self.verbose = verbose
+
+    def fit(self, train_data) -> None:
+        users = train_data["user_id"].to_numpy()
+        items = train_data["item_id"].to_numpy()
+        ratings = train_data["rating"].to_numpy(dtype=float)
+        self.user_ids, u = np.unique(users, return_inverse=True)
+        self.item_ids, i = np.unique(items, return_inverse=True)
+        self._user_index = {x.item(): k for k, x in enumerate(self.user_ids)}
+        self._item_index = {x.item(): k for k, x in enumerate(self.item_ids)}
+        n_users, n_items = len(self.user_ids), len(self.item_ids)
+        self.item_counts = np.bincount(i, minlength=n_items)
+
+        rng = np.random.default_rng(self.seed)
+        self.user_factors = rng.normal(0, 0.1, (n_users, self.n_factors))
+        self.item_factors = rng.normal(0, 0.1, (n_items, self.n_factors))
+
+        confidence = 1.0 + self.alpha * ratings / 5.0
+        by_user = _group(u, i, confidence, n_users)
+        by_item = _group(i, u, confidence, n_items)
+        self._seen_ptr, self._seen_items, _ = by_user
+
+        started = time.time()
+        for step in range(self.n_iterations):
+            self.user_factors = self._solve_side(by_user, self.item_factors, self.user_factors)
+            self.item_factors = self._solve_side(by_item, self.user_factors, self.item_factors)
+            if self.verbose:
+                print(f"  implicit iteration {step + 1}/{self.n_iterations} done "
+                      f"({time.time() - started:.0f} s)", flush=True)
+
+    def _solve_side(self, grouped, other, current):
+        """Solve one side with the other held fixed (all items count, seen or not)."""
+        indptr, cols, conf = grouped
+        gram = other.T @ other + self.reg * np.eye(self.n_factors)
+        new = current.copy()
+        for row in range(len(indptr) - 1):
+            start, end = indptr[row], indptr[row + 1]
+            if end == start:
+                continue
+            x = other[cols[start:end]]
+            c = conf[start:end]
+            a = gram + (x * (c - 1.0)[:, None]).T @ x
+            new[row] = np.linalg.solve(a, c @ x)
+        return new
+
+    def _fold_in(self, item_idx, conf):
+        other = self.item_factors
+        gram = other.T @ other + self.reg * np.eye(self.n_factors)
+        x = other[item_idx]
+        a = gram + (x * (conf - 1.0)[:, None]).T @ x
+        return np.linalg.solve(a, conf @ x)
+
+    def recommend(self, user_id, n=10, exclude_seen=True) -> list[Recommendation]:
+        u = self._user_index.get(_key(user_id))
+        if u is None:
+            return []
+        seen = None
+        if exclude_seen:
+            seen = self._seen_items[self._seen_ptr[u] : self._seen_ptr[u + 1]]
+        return self._top_n(self.item_factors @ self.user_factors[u], n, seen)
+
+    def recommend_for_new_user(self, ratings, n=10) -> list[Recommendation]:
+        """Recommendations from a few (item_id, rating) pairs, with no retraining."""
+        rated = [(self._item_index[_key(item)], r)
+                 for item, r in ratings if _key(item) in self._item_index]
+        if not rated:
+            return []
+        idx = np.array([k for k, _ in rated])
+        conf = 1.0 + self.alpha * np.array([r for _, r in rated], dtype=float) / 5.0
+        return self._top_n(self.item_factors @ self._fold_in(idx, conf), n, idx)
+
+    _top_n = MatrixFactorization._top_n
+
+
+class M5(Recommender):
+    """The M5 model for the team: two trained parts behind one interface.
+
+    * predict()        -> explicit matrix factorization (accurate star ratings)
+    * recommend()      -> implicit ALS (good ranked lists)
+    * recommend_for_new_user() -> implicit ALS fold-in
+    """
+
+    def __init__(self, n_factors=100, reg=0.1, explicit_factors=100, explicit_reg=0.1,
+                 alpha=10.0, n_iterations=5, seed=0, min_item_ratings=5, verbose=False):
+        # bias_reg=None: bias penalty grows with the rating count (best RMSE)
+        self.explicit = MatrixFactorization(explicit_factors, explicit_reg, n_iterations,
+                                            seed, bias_reg=None, min_item_ratings=0,
+                                            verbose=verbose)
+        self.implicit = ImplicitALS(n_factors, reg, alpha, n_iterations, seed,
+                                    min_item_ratings, verbose)
+
+    @property
+    def min_item_ratings(self):
+        return self.implicit.min_item_ratings
+
+    @min_item_ratings.setter
+    def min_item_ratings(self, value):
+        self.implicit.min_item_ratings = value
+
+    def fit(self, train_data) -> None:
+        self.explicit.fit(train_data)
+        self.implicit.fit(train_data)
+
+    def predict(self, user_id, item_id) -> float:
+        return self.explicit.predict(user_id, item_id)
+
+    def recommend(self, user_id, n=10, exclude_seen=True) -> list[Recommendation]:
+        return self.implicit.recommend(user_id, n, exclude_seen)
+
+    def recommend_for_new_user(self, ratings, n=10) -> list[Recommendation]:
+        return self.implicit.recommend_for_new_user(ratings, n)
+
+
 # ---------------------------------------------------------------- helpers
 
 def _key(value):
@@ -260,41 +399,64 @@ def tune(train, val, factors=(50, 100), regs=(0.1,), bias_regs=(10.0, 25.0),
     return sorted(rows, key=lambda r: -r["ndcg@10"])
 
 
+def tune_implicit(train, val, factors=(50, 100), alphas=(10.0, 40.0), regs=(0.1, 1.0),
+                  min_item_ratings=(0, 5), n_iterations=5, seed=0):
+    """Try every ImplicitALS setting. Returns rows sorted by NDCG@10, best first.
+
+    min_item_ratings only affects recommendations, so it is tried on the same
+    trained model without training again.
+    """
+    rows = []
+    for k in factors:
+        for alpha in alphas:
+            for reg in regs:
+                model = ImplicitALS(k, reg, alpha, n_iterations, seed)
+                model.fit(train)
+                for minimum in min_item_ratings:
+                    model.min_item_ratings = minimum
+                    rows.append({"n_factors": k, "alpha": alpha, "reg": reg,
+                                 "min_item_ratings": minimum,
+                                 "ndcg@10": _ranking_ndcg(model, val)})
+    return sorted(rows, key=lambda r: -r["ndcg@10"])
+
+
 def main(argv=None):
     from recommender.evaluation import evaluate_model, format_results, read_table
 
     parser = argparse.ArgumentParser(
-        description="Tune M5 on the validation set, or score one setting with E1.")
+        description="Tune the ranking part of M5, or score one setting of M5 with E1.")
     parser.add_argument("--train", required=True, help="training ratings (.parquet or .csv)")
     parser.add_argument("--val", required=True, help="validation ratings (.parquet or .csv)")
-    parser.add_argument("--iterations", type=int, default=10)
+    parser.add_argument("--iterations", type=int, default=5)
     parser.add_argument("--factors", type=int,
-                        help="give this to skip the search and score ONE setting (fast)")
-    parser.add_argument("--reg", type=float, default=0.1)
-    parser.add_argument("--bias-reg", type=float, default=25.0)
-    parser.add_argument("--min-item-ratings", type=int, default=20)
+                        help="give this to skip the search and score ONE setting")
+    parser.add_argument("--alpha", type=float, default=10.0)
+    parser.add_argument("--reg", type=float, default=0.1, help="regularization of the ranking part")
+    parser.add_argument("--min-item-ratings", type=int, default=5)
+    parser.add_argument("--explicit-factors", type=int, default=100,
+                        help="factors of the part that predicts ratings")
     args = parser.parse_args(argv)
 
     train, val = read_table(args.train), read_table(args.val)
 
     if args.factors is not None:
-        settings = {"n_factors": args.factors, "reg": args.reg,
-                    "bias_reg": args.bias_reg, "min_item_ratings": args.min_item_ratings}
+        settings = {"n_factors": args.factors, "alpha": args.alpha, "reg": args.reg,
+                    "min_item_ratings": args.min_item_ratings}
     else:
-        results = tune(train, val, n_iterations=args.iterations)
-        print("Validation results, best NDCG@10 first (NDCG on up to 5000 users):")
+        results = tune_implicit(train, val, n_iterations=args.iterations)
+        print("Ranking part, best NDCG@10 first (NDCG on up to 5000 users):")
         for r in results:
-            print(f"  factors={r['n_factors']:<4} reg={r['reg']:<4} bias_reg={r['bias_reg']:<5} "
-                  f"min_item_ratings={r['min_item_ratings']:<3} "
-                  f"ndcg@10={r['ndcg@10']:.4f} rmse={r['rmse']:.4f}")
+            print(f"  factors={r['n_factors']:<4} alpha={r['alpha']:<5} reg={r['reg']:<4} "
+                  f"min_item_ratings={r['min_item_ratings']:<3} ndcg@10={r['ndcg@10']:.4f}")
         settings = results[0]
 
-    print(f"\nSetting: factors={settings['n_factors']}, reg={settings['reg']}, "
-          f"bias_reg={settings['bias_reg']}, min_item_ratings={settings['min_item_ratings']}. "
-          "Training, then scoring it with E1:")
-    model = MatrixFactorization(settings["n_factors"], settings["reg"], args.iterations,
-                                bias_reg=settings["bias_reg"],
-                                min_item_ratings=settings["min_item_ratings"], verbose=True)
+    print(f"\nSetting: ranking factors={settings['n_factors']}, alpha={settings['alpha']}, "
+          f"reg={settings['reg']}, min_item_ratings={settings['min_item_ratings']}; "
+          f"rating part: {args.explicit_factors} factors. Training, then scoring M5 with E1:")
+    model = M5(n_factors=settings["n_factors"], reg=settings["reg"],
+               explicit_factors=args.explicit_factors, alpha=settings["alpha"],
+               n_iterations=args.iterations, min_item_ratings=settings["min_item_ratings"],
+               verbose=True)
     print(format_results(evaluate_model(model, train, val)))
 
 

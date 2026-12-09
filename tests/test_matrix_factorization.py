@@ -8,7 +8,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from recommender.matrix_factorization import MatrixFactorization
+from recommender.matrix_factorization import ImplicitALS, M5, MatrixFactorization
 
 
 def make_data(n_users=120, n_items=60, seed=1):
@@ -27,6 +27,25 @@ def make_data(n_users=120, n_items=60, seed=1):
     test = df.groupby("user_id").tail(5)
     train = df.drop(test.index)
     return train.reset_index(drop=True), test.reset_index(drop=True)
+
+
+def make_interaction_data(n_users=120, n_items=60, seed=2):
+    """Taste shows in WHICH items users interact with (ratings are all alike).
+
+    Users 0-59 mostly interact with even items, users 60-119 mostly with odd items.
+    """
+    rng = np.random.default_rng(seed)
+    even, odd = np.arange(0, n_items, 2), np.arange(1, n_items, 2)
+    rows = []
+    for uid in range(n_users):
+        own, other = (even, odd) if uid < n_users // 2 else (odd, even)
+        items = list(rng.choice(own, size=18, replace=False)) + list(
+            rng.choice(other, size=2, replace=False))
+        for i in items:
+            rows.append((uid, int(i), int(rng.integers(3, 6)), 0))
+    df = pd.DataFrame(rows, columns=["user_id", "item_id", "rating", "time"])
+    test = df.groupby("user_id").tail(4)
+    return df.drop(test.index).reset_index(drop=True), test.reset_index(drop=True)
 
 
 class MatrixFactorizationTests(unittest.TestCase):
@@ -156,6 +175,93 @@ class MatrixFactorizationTests(unittest.TestCase):
         self.assertIn("rmse", mf)
         self.assertNotIn("rmse", random)
         self.assertGreater(mf["ndcg@5"], 2 * random["ndcg@5"])
+
+
+class ImplicitALSTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.train, cls.test = make_interaction_data()
+        cls.model = ImplicitALS(n_factors=5, reg=0.1, alpha=10.0, n_iterations=8,
+                                seed=0, min_item_ratings=0)
+        cls.model.fit(cls.train)
+
+    def test_recommend_follows_the_interface_rules(self):
+        recs = self.model.recommend(0, n=10)
+        ids = [r.item_id for r in recs]
+        self.assertEqual(len(ids), 10)
+        self.assertEqual(len(set(ids)), 10)
+        seen = set(self.train[self.train.user_id == 0].item_id)
+        self.assertFalse(seen & set(ids))
+        scores = [r.score for r in recs]
+        self.assertEqual(scores, sorted(scores, reverse=True))
+        self.assertTrue(all(r.reason for r in recs))
+
+    def test_unknown_user_gets_empty_list(self):
+        self.assertEqual(self.model.recommend(9999), [])
+
+    def test_recommends_the_group_the_user_interacts_with(self):
+        # users interact mostly with the items of their own group
+        top = [r.item_id for r in self.model.recommend(0, n=5)]
+        self.assertGreaterEqual(sum(i % 2 == 0 for i in top), 4)
+        top = [r.item_id for r in self.model.recommend(100, n=5)]
+        self.assertGreaterEqual(sum(i % 2 == 1 for i in top), 4)
+
+    def test_same_seed_gives_same_results(self):
+        other = ImplicitALS(n_factors=5, reg=0.1, alpha=10.0, n_iterations=8,
+                            seed=0, min_item_ratings=0)
+        other.fit(self.train)
+        a = [(r.item_id, round(r.score, 9)) for r in self.model.recommend(3, n=10)]
+        b = [(r.item_id, round(r.score, 9)) for r in other.recommend(3, n=10)]
+        self.assertEqual(a, b)
+
+    def test_new_user_fold_in(self):
+        recs = self.model.recommend_for_new_user([(0, 5), (2, 5), (4, 5)], n=5)
+        ids = [r.item_id for r in recs]
+        self.assertEqual(len(ids), 5)
+        self.assertFalse({0, 2, 4} & set(ids))
+        self.assertGreaterEqual(sum(i % 2 == 0 for i in ids), 4)
+        self.assertEqual(self.model.recommend_for_new_user([(9999, 5)]), [])
+
+
+class M5Tests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.train, cls.test = make_interaction_data()
+        cls.model = M5(n_factors=5, explicit_factors=5, n_iterations=6, min_item_ratings=0)
+        cls.model.fit(cls.train)
+
+    def test_supports_both_jobs(self):
+        self.assertTrue(self.model.supports("recommend"))
+        self.assertTrue(self.model.supports("predict"))
+        self.assertFalse(self.model.supports("recommend_by_filters"))
+
+    def test_predict_comes_from_the_rating_model(self):
+        value = self.model.predict(0, 0)
+        self.assertEqual(value, self.model.explicit.predict(0, 0))
+        self.assertTrue(1.0 <= value <= 5.0)
+        mean = self.train["rating"].mean()
+        self.assertAlmostEqual(self.model.predict(9999, 0), mean)
+
+    def test_recommend_comes_from_the_ranking_model(self):
+        a = [r.item_id for r in self.model.recommend(0, n=10)]
+        b = [r.item_id for r in self.model.implicit.recommend(0, n=10)]
+        self.assertEqual(a, b)
+
+    def test_min_item_ratings_can_be_changed_after_fit(self):
+        self.model.min_item_ratings = 10 ** 6
+        self.assertEqual(self.model.recommend(0, n=10), [])
+        self.model.min_item_ratings = 0
+        self.assertEqual(len(self.model.recommend(0, n=10)), 10)
+
+    def test_works_with_evaluation_tool(self):
+        from recommender.evaluation import evaluate_model
+
+        res = evaluate_model(
+            M5(n_factors=5, explicit_factors=5, n_iterations=4, min_item_ratings=0),
+            self.train, self.test, ks=(5,),
+        )
+        self.assertIn("rmse", res)
+        self.assertGreater(res["users_evaluated"], 0)
 
 
 if __name__ == "__main__":
