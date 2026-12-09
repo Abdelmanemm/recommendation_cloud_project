@@ -48,3 +48,15 @@ You need about 1.6 GB of free disk space.
   year={2024}
 }
 ```
+
+
+## Clean sample (NBD-40)
+
+Random 15% of users, **seed 42**: **60,714 users, 108,733 items, 588,705 ratings**.
+
+- Rows with a missing user, item or rating, and duplicate ratings, were removed (none were found; if a user rated an item twice, the latest rating is kept).
+- 13 items without a title were removed, together with their ratings, because the T3 spec says the title cannot be empty.
+- Users and items were renumbered from 1. The old ids are in `user_id_map` and `item_id_map`.
+- Item details (title, category, price, brand, description) were joined to the items table. Missing values are left empty.
+- Users have no real age group, gender or city, so those columns are empty and `is_synthetic` is False.
+- Output files are in `data/clean` (`users`, `items`, `ratings` and the two id maps, as Parquet). They are not committed to Git.
