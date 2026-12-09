@@ -100,6 +100,32 @@ class MatrixFactorizationTests(unittest.TestCase):
     def test_new_user_with_only_unknown_items_gets_empty_list(self):
         self.assertEqual(self.model.recommend_for_new_user([(9999, 5)]), [])
 
+    def test_item_with_one_rating_gets_a_small_bias(self):
+        # 100 users rate items 0-4 with 3 or 4 stars. Item 99 gets one 5-star rating.
+        rng = np.random.default_rng(5)
+        rows = [(uid, i, int(rng.integers(3, 5)), 0) for uid in range(100) for i in range(5)]
+        rows.append((0, 99, 5, 0))
+        df = pd.DataFrame(rows, columns=["user_id", "item_id", "rating", "time"])
+        careful = MatrixFactorization(n_factors=3, n_iterations=6, bias_reg=10.0)
+        careful.fit(df)
+        naive = MatrixFactorization(n_factors=3, n_iterations=6, bias_reg=0.05)
+        naive.fit(df)
+        idx = careful._item_index[99]
+        self.assertLess(abs(careful.item_bias[idx]), 0.3)
+        self.assertGreater(abs(naive.item_bias[naive._item_index[99]]), 0.8)
+
+    def test_rarely_rated_items_are_not_recommended(self):
+        rng = np.random.default_rng(6)
+        rows = [(uid, i, int(rng.integers(3, 5)), 0) for uid in range(50) for i in range(8)]
+        rows += [(0, 99, 5, 0)]  # item 99 has one rating
+        df = pd.DataFrame(rows, columns=["user_id", "item_id", "rating", "time"])
+        model = MatrixFactorization(n_factors=3, n_iterations=4, min_item_ratings=5)
+        model.fit(df)
+        recs = model.recommend(5, n=20)  # user 5 has not rated item 99
+        self.assertNotIn(99, [r.item_id for r in recs])
+        model.min_item_ratings = 1
+        self.assertIn(99, [r.item_id for r in model.recommend(5, n=20)])
+
     def test_supports(self):
         self.assertTrue(self.model.supports("recommend"))
         self.assertTrue(self.model.supports("predict"))
