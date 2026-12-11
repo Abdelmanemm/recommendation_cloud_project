@@ -39,3 +39,15 @@ are not recommended) for recommend(). 5 iterations each.
 M5 ranks above the popularity baseline (NDCG@10 0.0050) and has a lower RMSE
 than the best baseline (smoothed item average, 1.2717).
 See docs/m5-matrix-factorization-note.md.
+
+## NBD-49 — M4 collaborative filtering validation results
+
+Evaluated with E1 using the same 438,943 training ratings and 74,881 validation ratings. Ranking metrics cover 49,174 users. M4 is item-based collaborative filtering (cosine similarity), tested with 10, 20 and 50 neighbours.
+
+| Model | Precision@5 | Recall@5 | NDCG@5 | Precision@10 | Recall@10 | NDCG@10 | RMSE | MAE |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| M4 collaborative filtering (k=10) | 0.0021 | 0.0094 | 0.0068 | 0.0014 | 0.0129 | 0.0080 | 1.2671 | 0.9244 |
+| M4 collaborative filtering (k=20) | 0.0021 | 0.0095 | 0.0069 | 0.0015 | 0.0132 | 0.0081 | 1.2673 | 0.9223 |
+| M4 collaborative filtering (k=50) | 0.0021 | 0.0097 | 0.0071 | 0.0015 | 0.0135 | 0.0083 | 1.2711 | 0.9203 |
+
+k=50 is the best setting. It is best or tied on every metric except RMSE, where k=10 is slightly lower. The differences between the three settings are small. M4 ranks above the popularity baseline (NDCG@10 0.0050) but below M3 (0.0144) and M5 (0.0126). Its RMSE (1.2711) is slightly lower than the best baseline (smoothed item average, 1.2717) but higher than M5 (1.2167). See docs/collaborative-filtering.md.
