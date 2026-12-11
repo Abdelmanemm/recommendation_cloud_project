@@ -2,7 +2,7 @@ import unittest
 
 import pandas as pd
 
-from recommender.demographic import DemographicRecommender
+from recommender.demographic import DEMOGRAPHIC_FIELDS, DemographicRecommender
 
 
 class DemographicRecommenderTests(unittest.TestCase):
@@ -27,7 +27,8 @@ class DemographicRecommenderTests(unittest.TestCase):
             columns=["user_id", "item_id", "rating"],
         )
         self.model = DemographicRecommender(
-            users=self.users, min_group_users=2, min_item_ratings=2
+            users=self.users, group_fields=DEMOGRAPHIC_FIELDS,
+            min_group_users=2, min_item_ratings=2,
         )
         self.model.fit(self.ratings)
 
@@ -35,6 +36,27 @@ class DemographicRecommenderTests(unittest.TestCase):
         recs = self.model.recommend(5, n=2)
         self.assertEqual([10, 11], [rec.item_id for rec in recs])
         self.assertEqual("Popular with people like you", recs[0].reason)
+
+    def test_group_ranks_by_rating_count_then_average_then_item_id(self):
+        users = pd.DataFrame({"user_id": range(1, 12), "age_group": "18-24"})
+        ratings = pd.DataFrame(
+            [(user_id, 10, 4) for user_id in range(1, 11)]
+            + [(user_id, item_id, score) for user_id in range(1, 6)
+               for item_id, score in [(11, 5), (12, 5), (13, 4)]],
+            columns=["user_id", "item_id", "rating"],
+        )
+        model = DemographicRecommender(
+            users=users,
+            group_fields=("age_group",),
+            min_group_users=2,
+        )
+        model.fit(ratings)
+
+        recommendations = model.recommend(11, n=4)
+        self.assertEqual([10, 11, 12, 13], [rec.item_id for rec in recommendations])
+        self.assertTrue(
+            all(rec.reason == "Popular with people like you" for rec in recommendations)
+        )
 
     def test_small_group_falls_back_to_a_broader_group(self):
         recs = self.model.recommend(6, n=3)
@@ -54,7 +76,8 @@ class DemographicRecommenderTests(unittest.TestCase):
         self.assertEqual([], self.model.recommend(5, n=0))
 
     def test_fit_accepts_training_ratings_alone_or_with_users(self):
-        model = DemographicRecommender(group_fields=("city",), min_group_users=2)
+        model = DemographicRecommender(min_group_users=2)
+        self.assertEqual(("gender",), model.group_fields)
         model.fit(self.ratings)
         self.assertTrue(model.supports("recommend"))
         self.assertFalse(model.supports("predict"))
