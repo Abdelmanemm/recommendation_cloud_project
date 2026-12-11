@@ -31,6 +31,10 @@ How the script makes sure everyone gets the same files:
 
 You need about 1.6 GB of free disk space.
 
+## Train, validation and test split (NBD-41)
+
+For each user, ratings are sorted by time (ties by item id). The oldest ratings go to train, the next ~10% to validation and the newest ~10% to test. Users with 3 or more ratings always get at least 1 rating in validation and 1 in test, so overall the split is about **74.6% train, 12.7% validation and 12.7% test** (438,943 / 74,881 / 74,881 ratings). Users with fewer than 3 ratings stay entirely in train. Every validation and test user therefore also has train ratings, and for each user the test ratings are newer than their train ratings. Models must only use `ratings_train` for fitting. No cold-start user group is held out for now. About 10,950 items in validation or test never appear in train. Files: `data/clean/ratings_train`, `ratings_val`, `ratings_test` (Parquet, not committed to Git).
+
 ## Licence and terms
 
 - **The dataset pages give no explicit licence or terms of use.** The website only says "Copyright © 2024, McAuley Lab". The Hugging Face card has no licence field.
@@ -71,3 +75,18 @@ scp 'ubuntu@16.170.130.161:/srv/rec-cloud/data/clean/*' data/clean/
 ```
 
 You need server access first. See "Project data on the server" in [`docs/server.md`](../docs/server.md).
+
+## Fake demographics (NBD-42)
+
+The Amazon data has no age, gender or city, but the demographic model needs them. `data/generate_demographics.py` creates **artificial** values for every dataset user:
+
+```bash
+python data/generate_demographics.py
+```
+
+- It reads `data/clean/users.parquet` and writes `data/clean/users_demographics.parquet` with the columns `user_id, age_group, gender, city, is_synthetic` (as in the T3 spec).
+- Age groups are `18-24`, `25-34`, `35-44` and `45+`. Genders are `female`, `male` and `other`. Cities come from a short list at the top of the script.
+- Every row has `is_synthetic = True`. Real users who sign up in the app give real values and are stored with `is_synthetic = False`.
+- The seed is fixed (`--seed 42`). A user's values depend only on the seed and the `user_id`, so the output is the same every time you run it.
+
+> **Note for the report:** these values are artificial. Results of the demographic model therefore show how the method works, not real-world behaviour.

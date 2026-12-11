@@ -1,0 +1,25 @@
+# Trainer job (NBD-53): trains the models on the database and saves them to /models.
+#
+# Build (from the repository root):
+#   docker build -t rec-cloud-trainer -f docker/Dockerfile.trainer .
+#
+# Run once (see docs/trainer.md for the database settings and the shared volume):
+#   docker run --rm --network host -v rec-models:/models rec-cloud-trainer
+FROM python:3.12-slim
+
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    MODELS_DIR=/models
+
+COPY requirements-trainer.txt .
+RUN pip install --no-cache-dir -r requirements-trainer.txt
+
+COPY recommender/ recommender/
+
+# Not root: the models volume is written by this user.
+RUN useradd --create-home trainer && mkdir -p /models && chown trainer /models
+USER trainer
+VOLUME /models
+
+ENTRYPOINT ["python", "-m", "recommender.train"]
