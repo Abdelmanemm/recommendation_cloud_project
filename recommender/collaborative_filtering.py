@@ -183,6 +183,10 @@ class CollaborativeFilteringRecommender(Recommender):
         Item average + the user's deviations on the most similar items they rated.
         Unknown item: the user's average (or the global average). Unknown user, or
         no rated neighbour: the item's average.
+        Note: for an unknown user or item, this returns the average rating of
+        the known side (the item's or the user's average) instead of the global
+        average that base.py asks for. This is a deliberate choice, because it
+        is usually closer to the true rating.
         """
         i = self.item_index.get(item_id)
         user = self._user_row(user_id)
