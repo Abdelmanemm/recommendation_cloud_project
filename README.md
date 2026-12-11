@@ -49,6 +49,17 @@ Hello from the Recommendation & Cloud project - setup works!
 
 Coming soon: once the API and frontend exist, this will be a single `docker compose up` command.
 
+### 4. Train the models
+
+With the database running and loaded, one command trains all models and saves them for the API:
+
+```bash
+pip install -r requirements-trainer.txt
+python -m recommender.train
+```
+
+Retrain any time, also while the app is running: the API switches to the new models without a restart. See [`docs/trainer.md`](docs/trainer.md).
+
 ## The dataset
 
 We use the **Grocery and Gourmet Food** category of [Amazon Reviews 2023](https://amazon-reviews-2023.github.io/) (Hou et al., 2024): the 5-core ratings file and the item metadata file.
