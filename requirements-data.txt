@@ -1,0 +1,4 @@
+# For the scripts in data/ (generate_demographics.py, load_to_postgres.py)
+pandas
+pyarrow
+psycopg2-binary
