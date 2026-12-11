@@ -11,8 +11,9 @@ training data:
 How the mix works:
 1. Each approach returns its own ranked list (a "pool" of candidates).
 2. Each list is scaled so scores of different models can be added. Two ways:
-   "minmax": best item 1.0, worst item 0.0 (the default).
-   "rank": 1 / (10 + position in the list), which only looks at the order.
+   "rank": 1 / (10 + position in the list), which only looks at the order (the default,
+           it tuned better).
+   "minmax": best item 1.0, worst item 0.0.
 3. The scaled scores are multiplied by the weight of the approach and added up.
 4. The top n items win. Each item gets the reason of the approach that
    contributed most to it, so the app can show why it was recommended.
@@ -38,23 +39,27 @@ from recommender.base import Recommendation, Recommender
 POPULARITY_REASON = "Trending right now"
 
 # Starting weights. They are tuned on the validation set with tune_weights().
+# "many" was tuned on the validation set (M5 and M3 equal, scaling by position).
+# "collaborative" stays 0.0 until M4 is merged and the search is run again.
+# "cold" and "few" cannot be tuned on the validation set (every validation user has
+# 5 or more ratings), so they are starting values, checked by the cold-start run (H2).
 DEFAULT_TIERS = {
     "cold": {"demographic": 1.0, "popularity": 0.5},
     "few": {"content": 1.0, "demographic": 0.5, "popularity": 0.5},
-    "many": {"mf": 1.0, "collaborative": 1.0, "content": 0.5},
+    "many": {"mf": 1.0, "collaborative": 0.0, "content": 1.0},
 }
 DEFAULT_NEW_USER = {"mf": 1.0, "content": 1.0, "popularity": 0.25}
 
 
 class Hybrid(Recommender):
     def __init__(self, models, tiers=None, new_user_weights=None, few_max=4,
-                 pool_size=100, fit_models=True, liked_threshold=4, scaling="minmax"):
+                 pool_size=100, fit_models=True, liked_threshold=4, scaling="rank"):
         """
         models        dict: name -> model (see the module text for the names)
         tiers         dict: "cold" / "few" / "many" -> {name: weight}
         few_max       users with 1 to few_max ratings are in the "few" tier
         pool_size     how many candidates each approach contributes
-        scaling       "minmax" or "rank" (see the module text)
+        scaling       "rank" (default) or "minmax" (see the module text)
         fit_models    True: fit() also fits every component model.
                       False: the components are already fitted, fit() only learns
                       the rating counts and popularity (use this when tuning).

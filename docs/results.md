@@ -39,3 +39,17 @@ are not recommended) for recommend(). 5 iterations each.
 M5 ranks above the popularity baseline (NDCG@10 0.0050) and has a lower RMSE
 than the best baseline (smoothed item average, 1.2717).
 See docs/m5-matrix-factorization-note.md.
+
+## NBD-54 - H1 hybrid validation results
+
+Evaluated with E1 using the same 438,943 training ratings and
+74,881 validation ratings. Ranking metrics cover 49,174 users.
+The hybrid mixes M5 and M3 for users with 5 or more ratings (equal weights,
+scaling by position). M1 and M4 are not merged yet and are not included.
+
+| Model | Precision@5 | Recall@5 | NDCG@5 | Precision@10 | Recall@10 | NDCG@10 | RMSE | MAE |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hybrid (M5 + M3) | 0.0042 | 0.0194 | 0.0130 | 0.0033 | 0.0300 | 0.0165 | 1.2167 | 0.8543 |
+
+The hybrid is better than the best single model (M3, NDCG@10 0.0144) and than M5
+(0.0126). RMSE and MAE come from M5. See docs/hybrid-note.md.

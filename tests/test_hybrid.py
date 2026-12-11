@@ -76,7 +76,8 @@ class HybridTests(unittest.TestCase):
         # mf likes 10 > 11 > 12; cf likes 12 > 11 > 10. Equal weights, same scale.
         mf = ListModel([(10, 5.0), (11, 4.0), (12, 3.0)], "mf reason")
         cf = ListModel([(12, 90.0), (11, 50.0), (10, 10.0)], "cf reason")
-        h = self.make({"mf": mf, "collaborative": cf}, tiers={"many": {"mf": 1.0, "collaborative": 1.0}})
+        h = self.make({"mf": mf, "collaborative": cf}, tiers={"many": {"mf": 1.0, "collaborative": 1.0}},
+                      scaling="minmax")
         recs = h.recommend(1, n=3)
         self.assertEqual(sorted(r.item_id for r in recs), [10, 11, 12])
         # all three get the same total (1.0 + 0.0, 0.5 + 0.5, 0.0 + 1.0), tie -> item id
