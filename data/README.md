@@ -75,3 +75,18 @@ scp 'ubuntu@16.170.130.161:/srv/rec-cloud/data/clean/*' data/clean/
 ```
 
 You need server access first. See "Project data on the server" in [`docs/server.md`](../docs/server.md).
+
+## Fake demographics (NBD-42)
+
+The Amazon data has no age, gender or city, but the demographic model needs them. `data/generate_demographics.py` creates **artificial** values for every dataset user:
+
+```bash
+python data/generate_demographics.py
+```
+
+- It reads `data/clean/users.parquet` and writes `data/clean/users_demographics.parquet` with the columns `user_id, age_group, gender, city, is_synthetic` (as in the T3 spec).
+- Age groups are `18-24`, `25-34`, `35-44` and `45+`. Genders are `female`, `male` and `other`. Cities come from a short list at the top of the script.
+- Every row has `is_synthetic = True`. Real users who sign up in the app give real values and are stored with `is_synthetic = False`.
+- The seed is fixed (`--seed 42`). A user's values depend only on the seed and the `user_id`, so the output is the same every time you run it.
+
+> **Note for the report:** these values are artificial. Results of the demographic model therefore show how the method works, not real-world behaviour.
