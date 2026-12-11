@@ -1,0 +1,8 @@
+# For the trainer job (recommender/train.py, NBD-53) and for loading the saved
+# models in the API (recommender/model_store.py). The API image needs these too.
+numpy
+pandas
+pyarrow
+scipy
+scikit-learn
+psycopg2-binary
