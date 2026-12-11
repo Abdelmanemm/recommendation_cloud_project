@@ -6,13 +6,14 @@ from recommender.base import Recommendation, Recommender
 from recommender.baselines import PopularityBaseline
 
 DEMOGRAPHIC_FIELDS = ("age_group", "gender", "city")
+DEFAULT_GROUP_FIELDS = ("gender",)
 
 
 class DemographicRecommender(Recommender):
     def __init__(
         self,
         users=None,
-        group_fields=DEMOGRAPHIC_FIELDS,
+        group_fields=DEFAULT_GROUP_FIELDS,
         min_group_users=20,
         min_item_ratings=5,
     ):
@@ -65,7 +66,7 @@ class DemographicRecommender(Recommender):
             .agg(avg_rating=("rating", "mean"), rating_count=("rating", "count"))
         )
         ranked = ranked.loc[ranked["rating_count"] >= self.min_item_ratings].sort_values(
-            ["avg_rating", "rating_count", "item_id"], ascending=[False, False, True]
+            ["rating_count", "avg_rating", "item_id"], ascending=[False, False, True]
         )
 
         grouper = by_group[0] if len(by_group) == 1 else by_group
