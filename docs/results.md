@@ -53,3 +53,19 @@ scaling by position). M1 and M4 are not merged yet and are not included.
 
 The hybrid is better than the best single model (M3, NDCG@10 0.0144) and than M5
 (0.0126). RMSE and MAE come from M5. See docs/hybrid-note.md.
+
+## NBD-57 - H2 cold-start results (simulated new users)
+
+3,000 validation users with at least 3 training ratings and a liked validation
+item. Their training ratings were removed before training. The hybrid (M5 + M3,
+no M1 or M4 yet) gets only the first k training ratings (by time) through
+recommend_for_new_user(). Scored on their validation ratings.
+
+| Known ratings | Precision@10 | Recall@10 | NDCG@10 |
+| --- | ---: | ---: | ---: |
+| 0 (popular items) | 0.0010 | 0.0092 | 0.0046 |
+| 1 | 0.0013 | 0.0119 | 0.0060 |
+| 3 | 0.0020 | 0.0188 | 0.0105 |
+
+New items: 12,864 of 108,733 items (11.8%) have no ratings in this run, and
+M3 found similar items for all 200 sampled ones. See docs/cold-start-note.md.
