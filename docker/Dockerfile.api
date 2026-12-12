@@ -21,7 +21,10 @@ RUN pip install --no-cache-dir -r requirements-api.txt -r requirements-trainer.t
 COPY recommender/ recommender/
 COPY api/ api/
 
-RUN useradd --create-home api
+# /models exists in the image and belongs to the same user id (1000) as in the
+# trainer image, so a new models volume stays writable for the trainer whichever
+# container mounts it first.
+RUN useradd --create-home --uid 1000 api && mkdir -p /models && chown api /models
 USER api
 EXPOSE 8000
 

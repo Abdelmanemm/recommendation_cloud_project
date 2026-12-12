@@ -2,6 +2,8 @@
 
 The project uses **PostgreSQL 16** in a Docker container. Everyone gets the same setup from one Compose file.
 
+> This page runs **only the database**, for working on the data and the models. To run the whole app (database, API and website), use the root `docker-compose.yml` instead: see [docker.md](docker.md). Don't run both at once: they use the same port and **separate** data volumes.
+
 ## Start the database and load the data
 
 You need Docker and Python 3.8+. From the repository root:

@@ -14,7 +14,7 @@ This is the common project for two of our courses this semester: the **Recommend
 | `recommender/` | Model code: collaborative, content-based and hybrid recommenders.       |
 | `api/`         | Backend service that serves recommendations over HTTP.                  |
 | `frontend/`    | The web interface.                                                      |
-| `docker/`      | Dockerfiles and Compose files.                                          |
+| `docker/`      | Dockerfiles, the Nginx config and the database scripts. `docker-compose.yml` is at the root. |
 | `docs/`        | Reports, diagrams and design notes.                                     |
 | `deploy/`      | Server setup scripts. See [docs/server.md](docs/server.md) for the AWS server. |
 
@@ -47,7 +47,18 @@ Hello from the Recommendation & Cloud project - setup works!
 
 ### 3. Run the app
 
-Coming soon: once the API and frontend exist, this will be a single `docker compose up` command.
+The whole app (database, API, website and Nginx) runs with Docker Compose. You need the clean data in `data/clean` (see "Shared copy on the project server" in [`data/README.md`](data/README.md)).
+
+```bash
+cp .env.example .env              # then set AUTH_SECRET_KEY in .env
+docker compose up -d --build      # start the app
+docker compose run --rm loader    # load the data (first time only)
+docker compose run --rm trainer   # train the models
+```
+
+Open http://localhost. The API is at http://localhost/api/ (try it at http://localhost/api/docs). See [`docs/docker.md`](docs/docker.md) for every service, setting and command.
+
+Steps 4 and 5 below run the trainer and the API without Docker, for development.
 
 ### 4. Train the models
 
