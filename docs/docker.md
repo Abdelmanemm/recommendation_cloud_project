@@ -51,11 +51,13 @@ Within 30 seconds of step 4 the API picks up the models without a restart; `http
 | Setting | Default | Notes |
 |---|---|---|
 | `AUTH_SECRET_KEY` | none, **required** | Signs the login tokens. At least 32 bytes. Without it every `docker compose` command stops with a message. Changing it logs everyone out. |
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `rec`, `rec_dev_password`, `rec` | Change the password on the server. Letters and digits only, because it goes into the database URL. They only take effect on a **new** `pgdata` volume. |
+| `POSTGRES_PASSWORD` | none, **required** | `.env.example` has a development password; use a new one on the server. Letters and digits only, because it goes into the database URL. Takes effect only on a **new** `pgdata` volume. |
+| `POSTGRES_USER`, `POSTGRES_DB` | `rec`, `rec` | Also only take effect on a new `pgdata` volume. |
 | `POSTGRES_PORT` | `5432` | The database is published on `127.0.0.1` only, for `psql` and notebooks on the same machine. |
 | `ADMIN_EMAILS` | empty | Comma-separated emails of the accounts that may add items. |
 | `MODEL_POLL_SECONDS` | `30` | How often the API looks for retrained models. |
 | `HTTP_PORT` | `80` | The port the website is served on. Use for example `8080` if 80 is taken. |
+| `TRAINER_THREADS` | `2` | Math threads for the trainer (NumPy and SciPy). See the note below. |
 | `DATA_DIR` | `./data/clean` | The folder the loader reads (mounted read-only at `/data`). |
 
 The containers get their database URL from Compose (host `db`), so `POSTGRES_HOST` and `DATABASE_URL` in `.env` only matter for scripts run outside Docker.
@@ -87,7 +89,9 @@ The SQL files in `docker/postgres/init/` (`01_schema`, `02_app_accounts`, `03_ca
 
 ## Notes
 
-- **Database only.** `docker/docker-compose.db.yml` still starts just the database, for working on the data and models ([database.md](database.md)). Don't run it next to this file: both use port 5432, and they have separate volumes.
+- **Database only, for development.** `docker/docker-compose.db.yml` still starts just the database, for working on the data and models ([database.md](database.md)). Don't use it on the server, and don't run it next to this file: both use port 5432, and they have separate volumes.
+- **Trainer threads.** NumPy and SciPy otherwise start one thread per CPU, which makes training slower, not faster: on a 16-core machine M5 took 568 s with all cores and 157 s with 2 threads. On the 2-vCPU server a retrain still takes both CPUs and slows the API, so **don't retrain during the demo**.
+- **Logs** are rotated: each container keeps at most 3 files of 10 MB (`docker compose logs` shows them).
 - **The website calls the API at `/api/...`** on the same address, so no CORS settings are needed.
 - **One API worker**, because each worker loads its own copy of the models (several hundred MB). The API health check allows 120 seconds for the first model load.
 - **Users.** All the Python images run as a normal user, not root. The API and trainer images use the same user id (1000), so the `models` volume works whichever container mounts it first.

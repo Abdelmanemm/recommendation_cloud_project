@@ -11,15 +11,23 @@
 name: rec-cloud
 
 x-database-url: &database-url
-  DATABASE_URL: postgresql://${POSTGRES_USER:-rec}:${POSTGRES_PASSWORD:-rec_dev_password}@db:5432/${POSTGRES_DB:-rec}
+  DATABASE_URL: postgresql://${POSTGRES_USER:-rec}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}@db:5432/${POSTGRES_DB:-rec}
+
+# Keep at most 3 x 10 MB of logs per container, so the server disk doesn't fill up.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 
 services:
   db:
     image: postgres:16
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-rec}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rec_dev_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
       POSTGRES_DB: ${POSTGRES_DB:-rec}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
@@ -40,6 +48,7 @@ services:
       dockerfile: docker/Dockerfile.api
     image: rec-cloud-api
     restart: unless-stopped
+    logging: *logging
     environment:
       <<: *database-url
       AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:?Set AUTH_SECRET_KEY in .env (see .env.example)}
@@ -61,6 +70,7 @@ services:
       dockerfile: docker/Dockerfile.web
     image: rec-cloud-web
     restart: unless-stopped
+    logging: *logging
     ports:
       - "${HTTP_PORT:-80}:80"
     depends_on:
@@ -78,6 +88,7 @@ services:
       dockerfile: docker/Dockerfile.loader
     image: rec-cloud-loader
     profiles: [jobs]
+    logging: *logging
     environment:
       <<: *database-url
     volumes:
@@ -92,8 +103,15 @@ services:
       dockerfile: docker/Dockerfile.trainer
     image: rec-cloud-trainer
     profiles: [jobs]
+    logging: *logging
     environment:
       <<: *database-url
+      # NumPy and SciPy start one thread per CPU. More than 2 makes training slower
+      # (M5: 568 s with 16 threads, 157 s with 2), and on the 2-vCPU server it
+      # leaves the API no CPU. Override with TRAINER_THREADS in .env.
+      OMP_NUM_THREADS: ${TRAINER_THREADS:-2}
+      OPENBLAS_NUM_THREADS: ${TRAINER_THREADS:-2}
+      MKL_NUM_THREADS: ${TRAINER_THREADS:-2}
     volumes:
       # The API reads the same volume and switches to a new version without a restart.
       - models:/models
