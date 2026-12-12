@@ -57,6 +57,13 @@ def find_account(email):
         return cur.fetchone()
 
 
+def account_email(user_id):
+    with cursor() as cur:
+        cur.execute("SELECT email FROM app_accounts WHERE user_id = %s", (user_id,))
+        row = cur.fetchone()
+        return row[0] if row else None
+
+
 def save_rating(user_id, item_id, rating):
     with cursor() as cur:
         cur.execute(

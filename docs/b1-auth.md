@@ -4,8 +4,9 @@ B1 extends the existing D5 PostgreSQL schema. `app_accounts.user_id` references
 `users.user_id`. Sign-up creates the user, account, and demographics in one
 transaction. App IDs start at 1,000,000,000, outside the dataset ID range.
 Age group, gender, and city are saved in `user_demographics` with
-`is_synthetic = false`, so the existing demographics view can expose them to M1
-and H2. Accounts store Argon2 password hashes.
+`is_synthetic = false`. Sign-up accepts only the values of the dataset users'
+demographics (D4): `GET /signup-options` lists them (added in B2, see
+[api.md](api.md)). The existing demographics view exposes them to M1 and H2. Accounts store Argon2 password hashes.
 
 ## Local development
 
