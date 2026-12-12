@@ -18,7 +18,7 @@ RUN pip install --no-cache-dir -r requirements-trainer.txt
 COPY recommender/ recommender/
 
 # Not root: the models volume is written by this user.
-RUN useradd --create-home trainer && mkdir -p /models && chown trainer /models
+RUN useradd --create-home --uid 1000 trainer && mkdir -p /models && chown trainer /models
 USER trainer
 VOLUME /models
 

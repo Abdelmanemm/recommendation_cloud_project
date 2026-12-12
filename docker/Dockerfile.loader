@@ -1,0 +1,20 @@
+# Data loader job (NBD-55): loads the clean Parquet files into PostgreSQL with
+# data/load_to_postgres.py (D5, NBD-44). Safe to run again: rows already there are skipped.
+#
+# Run with docker-compose.yml, which mounts data/clean (or DATA_DIR) at /data:
+#   docker compose run --rm loader
+FROM python:3.12-slim
+
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+COPY requirements-data.txt .
+RUN pip install --no-cache-dir -r requirements-data.txt
+
+COPY data/load_to_postgres.py data/
+
+RUN useradd --create-home loader
+USER loader
+
+ENTRYPOINT ["python", "data/load_to_postgres.py", "--data-dir", "/data"]

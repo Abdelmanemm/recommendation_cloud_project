@@ -1,6 +1,7 @@
 # Keep the Docker build context small: images copy only the folders they need.
 .git
-data/
+data/*
+!data/load_to_postgres.py
 models/
 notebooks/
 *.ipynb
