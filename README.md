@@ -60,6 +60,17 @@ python -m recommender.train
 
 Retrain any time, also while the app is running: the API switches to the new models without a restart. See [`docs/trainer.md`](docs/trainer.md).
 
+### 5. Run the API
+
+```bash
+pip install -r requirements-api.txt -r requirements-trainer.txt
+export DATABASE_URL='postgresql://rec:rec_dev_password@127.0.0.1:5432/rec'
+export AUTH_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+python -m uvicorn api.main:app --port 8000
+```
+
+Open http://localhost:8000/docs to try it. [`docs/api.md`](docs/api.md) lists every endpoint with examples.
+
 ## The dataset
 
 We use the **Grocery and Gourmet Food** category of [Amazon Reviews 2023](https://amazon-reviews-2023.github.io/) (Hou et al., 2024): the 5-core ratings file and the item metadata file.
