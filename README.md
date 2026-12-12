@@ -13,7 +13,7 @@ This is the common project for two of our courses this semester: the **Recommend
 | `data/`        | Scripts that download and prepare the dataset. **Data files are never committed.** |
 | `recommender/` | Model code: collaborative, content-based and hybrid recommenders.       |
 | `api/`         | Backend service that serves recommendations over HTTP.                  |
-| `frontend/`    | The web interface.                                                      |
+| `frontend/`    | The website (React). See [`frontend/README.md`](frontend/README.md).    |
 | `docker/`      | Dockerfiles, the Nginx config and the database scripts. `docker-compose.yml` is at the root. |
 | `docs/`        | Reports, diagrams and design notes.                                     |
 | `deploy/`      | Server setup scripts. See [docs/server.md](docs/server.md) for the AWS server. |
