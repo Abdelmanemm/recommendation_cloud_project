@@ -81,18 +81,22 @@ cd data/clean && sha256sum -c SHA256SUMS && cd ../..     # every line should say
 
 (macOS has no `sha256sum`: use `shasum -a 256 -c SHA256SUMS`.)
 
-**Option B: build them yourself from the raw dataset.** Slower: needs Python 3 and about 1.6 GB of disk for the download, and the cleaning reads the 1.4 GB metadata file.
+**Option B: build them yourself from the raw dataset.** For anyone without server access. Needs Python 3.8+ and about 2 GB of free disk. The download time depends on your connection; the cleaning takes about 2 minutes.
 
 ```bash
-python data/download_data.py                   # 1. raw files into data/raw (1.6 GB)
-pip install -r requirements-data.txt jupyter
-# 2. Open notebooks/02_clean_data.ipynb in Jupyter, from the repository root,
-#    and run every code cell except the last three (they copy to Google Drive in Colab).
-#    It writes users, items and ratings to data/clean.
-python data/generate_demographics.py           # 3. writes data/clean/users_demographics.parquet
+python data/download_data.py              # 1. the raw files into data/raw (1.6 GB)
+pip install -r requirements-data.txt      # 2. pandas, pyarrow, psycopg2
+# 3. Run the cleaning code of notebooks/02_clean_data.ipynb (its 3rd code cell) from the
+#    repository root. It writes users, items, ratings and the id maps to data/clean.
+python -c "import json; cells = [c for c in json.load(open('notebooks/02_clean_data.ipynb'))['cells'] if c['cell_type'] == 'code']; exec(''.join(cells[2]['source']))"
+python data/generate_demographics.py      # 4. data/clean/users_demographics.parquet
 ```
 
-Both options give the same files (the sample uses a fixed seed). You can keep the data somewhere else and point `DATA_DIR` at it (next step).
+Step 3 should end with `All checks passed.`, followed by `users: 60,714`, `items: 108,733` and `ratings: 588,705`.
+
+Run only that one cell, and from the repository root. Don't run the whole notebook in Jupyter. Its other cells are for Google Colab: the first two clone the repository again and download the data again, and the last three copy to Google Drive. Jupyter also runs a notebook from the `notebooks/` folder, so the cell's paths (`data/raw`, `data/clean`) would point to the wrong place.
+
+Both options give the same data: the sample uses a fixed seed (42). We checked this on 13 Dec: the users, items, demographics and id maps were identical to the server's files, and the ratings had the same rows in a different order. You can keep the data somewhere else and point `DATA_DIR` at it (next step).
 
 ## 3. Set up the `.env` file
 
@@ -276,6 +280,8 @@ If a pull adds or changes a SQL file in `docker/postgres/init/`, apply it to the
 ```bash
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U rec -d rec < docker/postgres/init/03_catalog.sql
 ```
+
+The `psql` commands on this page use the default user and database, `rec`. If you changed `POSTGRES_USER` or `POSTGRES_DB` in `.env`, use your values after `-U` and `-d`.
 
 ### A database shell
 
