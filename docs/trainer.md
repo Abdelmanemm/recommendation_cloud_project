@@ -111,36 +111,12 @@ docker run --rm -v rec-models:/models rec-cloud-trainer --status
 
 The API container mounts **the same volume** (`rec-models`) at `/models` and sets `MODELS_DIR=/models`.
 
-### For Docker Compose (O1, NBD-55)
+### With Docker Compose
 
-The trainer is a job, not a service that stays up. One way to add it:
-
-```yaml
-services:
-  trainer:
-    build: { context: .., dockerfile: docker/Dockerfile.trainer }
-    environment:
-      POSTGRES_HOST: db
-    volumes:
-      - models:/models
-    depends_on:
-      db: { condition: service_healthy }
-    profiles: ["train"]          # not started by "docker compose up"
-
-  api:
-    # ...
-    environment:
-      MODELS_DIR: /models
-    volumes:
-      - models:/models:ro        # the API only reads
-
-volumes:
-  models:
-```
-
-Retrain while the app keeps running:
+`docker-compose.yml` at the repository root has the trainer as a job (NBD-55, see [docker.md](docker.md)). It shares the `models` volume with the API. Retrain while the app keeps running:
 
 ```bash
 docker compose run --rm trainer              # all models
 docker compose run --rm trainer --models mf  # one model
+docker compose run --rm trainer --status     # the live version
 ```

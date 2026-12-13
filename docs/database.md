@@ -2,6 +2,8 @@
 
 The project uses **PostgreSQL 16** in a Docker container. Everyone gets the same setup from one Compose file.
 
+> This page runs **only the database**, for working on the data and the models. To run the whole app (database, API and website), use the root `docker-compose.yml` instead: see [docker.md](docker.md). Don't run both at once: they use the same port and **separate** data volumes.
+
 ## Start the database and load the data
 
 You need Docker and Python 3.8+. From the repository root:
@@ -43,11 +45,24 @@ The columns follow section 2 of [`model-interface-spec.md`](model-interface-spec
 | `items` | `item_id` | `title`, `category`, `price`, `brand`, `description` |
 | `ratings` | `(user_id, item_id)` | `rating` (1 to 5), `time` (Unix time in milliseconds) |
 
+| `item_stats` | `item_id` | `rating_count`, `rating_sum`. Filled and kept up to date by triggers on `ratings`, for the API's item lists. Never write it yourself |
+
 The view `users_with_demographics` joins `users` and `user_demographics`. It gives the `users` table exactly as the spec describes it for the models. A user without a demographics row counts as real (`is_synthetic = FALSE`) with empty demographics.
 
 ### The `is_synthetic` flag
 
 `is_synthetic` is `TRUE` for dataset users: their age group, gender and city are fake (see [Fake demographics](../data/README.md#fake-demographics-nbd-42)). Real people who sign up in the app give real values and are stored with `is_synthetic = FALSE`. Use the flag to tell the two apart.
+
+## Changes for the app (apply once to an existing database)
+
+A new database gets every file in `docker/postgres/init/` automatically. A database created before a file was added needs it applied by hand. Both files are safe to run again.
+
+```bash
+docker compose -f docker/docker-compose.db.yml exec -T db psql -v ON_ERROR_STOP=1 -U rec -d rec < docker/postgres/init/02_app_accounts.sql
+docker compose -f docker/docker-compose.db.yml exec -T db psql -v ON_ERROR_STOP=1 -U rec -d rec < docker/postgres/init/03_catalog.sql
+```
+
+`02_app_accounts.sql` adds the accounts (B1). `03_catalog.sql` adds the IDs for items added in the app and the `item_stats` table (B2, [api.md](api.md)). It fills `item_stats` from the ratings already loaded, in a few seconds.
 
 ## Good to know
 

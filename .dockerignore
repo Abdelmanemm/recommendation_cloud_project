@@ -1,0 +1,13 @@
+# Keep the Docker build context small: images copy only the folders they need.
+.git
+data/*
+!data/load_to_postgres.py
+models/
+notebooks/
+*.ipynb
+**/__pycache__
+.pytest_cache
+frontend/node_modules
+frontend/dist
+.env
+.env.*

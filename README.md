@@ -13,8 +13,8 @@ This is the common project for two of our courses this semester: the **Recommend
 | `data/`        | Scripts that download and prepare the dataset. **Data files are never committed.** |
 | `recommender/` | Model code: collaborative, content-based and hybrid recommenders.       |
 | `api/`         | Backend service that serves recommendations over HTTP.                  |
-| `frontend/`    | The web interface.                                                      |
-| `docker/`      | Dockerfiles and Compose files.                                          |
+| `frontend/`    | The website (React). See [`frontend/README.md`](frontend/README.md).    |
+| `docker/`      | Dockerfiles, the Nginx config and the database scripts. `docker-compose.yml` is at the root. |
 | `docs/`        | Reports, diagrams and design notes.                                     |
 | `deploy/`      | Server setup scripts. See [docs/server.md](docs/server.md) for the AWS server. |
 
@@ -47,7 +47,20 @@ Hello from the Recommendation & Cloud project - setup works!
 
 ### 3. Run the app
 
-Coming soon: once the API and frontend exist, this will be a single `docker compose up` command.
+**Full step-by-step guide: [`docs/run.md`](docs/run.md)**: what to install, how to get the data, every `.env` setting, logging in, stopping and restarting, and common problems.
+
+The whole app (database, API, website and Nginx) runs with Docker Compose. You need the clean data in `data/clean` ([how to get it](docs/run.md#2-get-the-code-and-the-dataset)).
+
+```bash
+cp .env.example .env                  # then set AUTH_SECRET_KEY in .env
+docker compose up -d --build --wait   # build and start the app
+docker compose run --rm loader        # load the data (first time only)
+docker compose run --rm trainer       # train the models
+```
+
+Open http://localhost. The API is at http://localhost/api/ (try it at http://localhost/api/docs). The live demo is at https://recomart.azteac.com. See [`docs/docker.md`](docs/docker.md) for every service and setting.
+
+Steps 4 and 5 below run the trainer and the API without Docker, for development.
 
 ### 4. Train the models
 
@@ -59,6 +72,17 @@ python -m recommender.train
 ```
 
 Retrain any time, also while the app is running: the API switches to the new models without a restart. See [`docs/trainer.md`](docs/trainer.md).
+
+### 5. Run the API
+
+```bash
+pip install -r requirements-api.txt -r requirements-trainer.txt
+export DATABASE_URL='postgresql://rec:rec_dev_password@127.0.0.1:5432/rec'
+export AUTH_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+python -m uvicorn api.main:app --port 8000
+```
+
+Open http://localhost:8000/docs to try it. [`docs/api.md`](docs/api.md) lists every endpoint with examples.
 
 ## The dataset
 

@@ -1,4 +1,9 @@
-# PostgreSQL for the recommender project (NBD-44).
+# PostgreSQL for the recommender project (NBD-44). FOR DEVELOPMENT ONLY.
+#
+# This starts just the database, for working on the data and the models. To run
+# the whole app (and on the server), use docker-compose.yml at the repository
+# root instead (docs/docker.md). Don't run both at once: they use the same port
+# and separate data volumes.
 #
 # Start (from the repository root):
 #   docker compose -f docker/docker-compose.db.yml up -d --wait
