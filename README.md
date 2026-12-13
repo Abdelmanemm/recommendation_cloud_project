@@ -47,16 +47,18 @@ Hello from the Recommendation & Cloud project - setup works!
 
 ### 3. Run the app
 
-The whole app (database, API, website and Nginx) runs with Docker Compose. You need the clean data in `data/clean` (see "Shared copy on the project server" in [`data/README.md`](data/README.md)).
+**Full step-by-step guide: [`docs/run.md`](docs/run.md)**: what to install, how to get the data, every `.env` setting, logging in, stopping and restarting, and common problems.
+
+The whole app (database, API, website and Nginx) runs with Docker Compose. You need the clean data in `data/clean` ([how to get it](docs/run.md#2-get-the-code-and-the-dataset)).
 
 ```bash
-cp .env.example .env              # then set AUTH_SECRET_KEY in .env
-docker compose up -d --build      # start the app
-docker compose run --rm loader    # load the data (first time only)
-docker compose run --rm trainer   # train the models
+cp .env.example .env                  # then set AUTH_SECRET_KEY in .env
+docker compose up -d --build --wait   # build and start the app
+docker compose run --rm loader        # load the data (first time only)
+docker compose run --rm trainer       # train the models
 ```
 
-Open http://localhost. The API is at http://localhost/api/ (try it at http://localhost/api/docs). See [`docs/docker.md`](docs/docker.md) for every service, setting and command.
+Open http://localhost. The API is at http://localhost/api/ (try it at http://localhost/api/docs). The live demo is at https://recomart.azteac.com. See [`docs/docker.md`](docs/docker.md) for every service and setting.
 
 Steps 4 and 5 below run the trainer and the API without Docker, for development.
 

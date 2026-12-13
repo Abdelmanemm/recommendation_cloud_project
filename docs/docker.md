@@ -2,6 +2,8 @@
 
 One file, `docker-compose.yml` at the repository root, runs the whole app on a laptop or on the server.
 
+For a step-by-step walkthrough from a new machine (install, data, login, common problems), see [run.md](run.md).
+
 ```
  browser ──► :80  web (Nginx)  ──── /        ──► the website (frontend/, built into the image)
                                └─── /api/... ──► api:8000 (FastAPI) ──► db:5432 (PostgreSQL)
