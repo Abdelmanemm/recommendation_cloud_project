@@ -2,6 +2,8 @@
 
 One file, `docker-compose.yml` at the repository root, runs the whole app on a laptop or on the server.
 
+For a step-by-step walkthrough from a new machine (install, data, login, common problems), see [run.md](run.md).
+
 ```
  browser ──► :80  web (Nginx)  ──── /        ──► the website (frontend/, built into the image)
                                └─── /api/... ──► api:8000 (FastAPI) ──► db:5432 (PostgreSQL)
@@ -33,10 +35,10 @@ cp .env.example .env
 # 2. Build the images and start db, api and web (the first build takes a few minutes)
 docker compose up -d --build --wait
 
-# 3. Load the data (about 10 seconds; safe to run again, rows already there are skipped)
+# 3. Load the data (about 20 seconds; safe to run again, rows already there are skipped)
 docker compose run --rm loader
 
-# 4. Train the models (about 2 minutes on the full data)
+# 4. Train the models (about 3.5 minutes on a laptop, 5 minutes on the 2-vCPU server)
 docker compose run --rm trainer
 ```
 
@@ -85,7 +87,7 @@ docker compose down                         # stop everything (data and models a
 
 Stopping, restarting or rebuilding containers keeps both. `down -v` deletes them: you then need to load and train again, and every account is gone.
 
-The SQL files in `docker/postgres/init/` (`01_schema`, `02_app_accounts`, `03_catalog`) run only on an **empty** `pgdata` volume. If one is added or changed later, apply it by hand: `docker compose exec -T db psql -v ON_ERROR_STOP=1 -U rec -d rec < docker/postgres/init/<file>.sql` (each file is safe to run again).
+The SQL files in `docker/postgres/init/` (`01_schema`, `02_app_accounts`, `03_catalog`) run only on an **empty** `pgdata` volume. If one is added or changed later, apply it by hand: `docker compose exec -T db psql -v ON_ERROR_STOP=1 -U rec -d rec < docker/postgres/init/<file>.sql` (each file is safe to run again). These commands use the default user and database, `rec`; if you changed `POSTGRES_USER` or `POSTGRES_DB`, use your values.
 
 ## Notes
 
