@@ -36,6 +36,11 @@ import numpy as np
 
 from recommender.base import Recommendation, Recommender
 
+try:
+    from recommender.content_based import REASON_USER
+except ImportError:  # scikit-learn is not installed: use the same text
+    REASON_USER = "Similar to items you rated highly"
+
 POPULARITY_REASON = "Trending right now"
 
 # Starting weights. They are tuned on the validation set with tune_weights().
@@ -165,15 +170,16 @@ class Hybrid(Recommender):
 
     def _from_similar_items(self, model, liked_items):
         """Content-based list for a user: add up the items similar to what they liked."""
-        scores, reasons = defaultdict(float), {}
+        scores = defaultdict(float)
         for item in liked_items[-5:]:  # the 5 most recent liked items
             for rec in model.similar_items(item, n=self.pool_size):
                 if rec.item_id in liked_items:
                     continue
                 scores[rec.item_id] += rec.score
-                reasons.setdefault(rec.item_id, rec.reason)
         ranked = sorted(scores, key=lambda i: (-scores[i], i))[: self.pool_size]
-        return [Recommendation(i, scores[i], reasons[i]) for i in ranked]
+        # These items are recommended because of what the USER liked, so they carry the
+        # user reason, not the "Similar to this item" reason of a product page.
+        return [Recommendation(i, scores[i], REASON_USER) for i in ranked]
 
     def _combine(self, lists, weights, n, exclude):
         totals = defaultdict(float)
