@@ -55,9 +55,12 @@ def first_ratings(train, users, k):
     return first
 
 
-def simulate_cold_start(hybrid, train, val, users, liked, ks=(0, 1, 3), top=10):
+def simulate_cold_start(hybrid, train, val, users, liked, ks=(0, 1, 3), top=10,
+                        give_user_id=False):
     """Score recommend_for_new_user() for every k. The hybrid must be trained WITHOUT `users`.
 
+    give_user_id=True also passes the user id, so the demographic model (M1) can add
+    "popular with people like you" from the user's profile.
     Returns {k: {"precision@10": ..., "recall@10": ..., "ndcg@10": ...}}.
     """
     results = {}
@@ -65,13 +68,37 @@ def simulate_cold_start(hybrid, train, val, users, liked, ks=(0, 1, 3), top=10):
         given = first_ratings(train, users, k)
         total = {"precision": 0.0, "recall": 0.0, "ndcg": 0.0}
         for user in users:
-            recs = hybrid.recommend_for_new_user(given.get(user, []), n=top)
+            extra = {"user_id": user} if give_user_id else {}
+            recs = hybrid.recommend_for_new_user(given.get(user, []), n=top, **extra)
             ids = [r.item_id for r in recs]
             total["precision"] += precision_at_k(ids, liked[user], top)
             total["recall"] += recall_at_k(ids, liked[user], top)
             total["ndcg"] += ndcg_at_k(ids, liked[user], top)
         results[k] = {f"{name}@{top}": value / len(users) for name, value in total.items()}
     return results
+
+
+def pick_demographic_weight(hybrid, train, val, users, liked, weights=(0.0, 0.25, 0.5, 1.0),
+                            ks=(0, 1, 3)):
+    """Try weights for the demographic list. Returns (best weight, {weight: mean NDCG@10}).
+
+    The mean is taken over the values of k. Use users that are NOT used for the final
+    scores, so the weight is not tuned on the data it is reported on.
+    """
+    scores = {}
+    for weight in weights:
+        hybrid.new_user_weights["demographic"] = weight
+        res = simulate_cold_start(hybrid, train, val, users, liked, ks=ks, give_user_id=True)
+        scores[weight] = float(np.mean([res[k]["ndcg@10"] for k in ks]))
+    best = max(scores, key=lambda w: (scores[w], -w))  # ties: the smaller weight
+    return best, scores
+
+
+def split_users(users, seed=0):
+    """Two halves: one to choose the weight, one to report on."""
+    shuffled = list(np.random.default_rng(seed).permutation(users))
+    half = len(shuffled) // 2
+    return sorted(int(u) for u in shuffled[:half]), sorted(int(u) for u in shuffled[half:])
 
 
 def new_item_report(train, val, items, content_model=None, sample=200, seed=0):
@@ -92,7 +119,7 @@ def new_item_report(train, val, items, content_model=None, sample=200, seed=0):
 def format_cold_start(results):
     lines = [f"{'known ratings':<15}{'Precision@10':>14}{'Recall@10':>12}{'NDCG@10':>10}"]
     for k, m in results.items():
-        label = "0 (popular)" if k == 0 else str(k)
+        label = "0 (no ratings)" if k == 0 else str(k)
         lines.append(f"{label:<15}{m['precision@10']:>14.4f}{m['recall@10']:>12.4f}"
                      f"{m['ndcg@10']:>10.4f}")
     return "\n".join(lines)
@@ -121,9 +148,28 @@ def main(argv=None):
     hybrid.fit(remaining, items=items, users=users_table)
     print(f"Trained: {', '.join(hybrid.models)} ({time.time() - started:.0f} s)\n", flush=True)
 
-    results = simulate_cold_start(hybrid, train, val, users, liked)
-    print("New users (only the first k ratings are known):")
-    print(format_cold_start(results))
+    if "demographic" in hybrid.models:
+        tune_users, report_users = split_users(users)
+        best, scores = pick_demographic_weight(hybrid, train, val, tune_users, liked)
+        print("Weight of the demographic list (M1), chosen on a separate half of the users")
+        print("(mean NDCG@10 over k = 0, 1, 3):")
+        for weight, score in scores.items():
+            print(f"  weight={weight:<5} {score:.4f}")
+        print(f"Best weight: {best}\n")
+        hybrid.new_user_weights["demographic"] = 0.0
+        without = simulate_cold_start(hybrid, train, val, report_users, liked)
+        hybrid.new_user_weights["demographic"] = best
+        with_m1 = simulate_cold_start(hybrid, train, val, report_users, liked, give_user_id=True)
+        print(f"New users, scored on the other {len(report_users)} users:")
+        print("Without M1 (the hybrid of H1):")
+        print(format_cold_start(without))
+        print("With M1 (demographic list added):")
+        print(format_cold_start(with_m1))
+    else:
+        results = simulate_cold_start(hybrid, train, val, users, liked)
+        print("New users (only the first k ratings are known):")
+        print(format_cold_start(results))
+        print("(M1 is not available: the demographic list is not used.)")
 
     report = new_item_report(remaining, val, items, hybrid.models.get("content"))
     print("\nNew items (no ratings in the training data of this run):")

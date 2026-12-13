@@ -9,7 +9,8 @@ import pandas as pd
 
 from recommender.base import Recommendation, Recommender
 from recommender.cold_start import (first_ratings, format_cold_start, new_item_report,
-                                    pick_cold_users, simulate_cold_start)
+                                    pick_cold_users, pick_demographic_weight,
+                                    simulate_cold_start, split_users)
 
 
 def make_tables():
@@ -24,6 +25,17 @@ def make_tables():
         columns=["user_id", "item_id", "rating", "time"],
     )
     return train, val
+
+
+class FakeHybridWithM1(Recommender):
+    """With the user id and a weight above 0, the liked item 20 is recommended."""
+
+    def __init__(self):
+        self.new_user_weights = {"demographic": 0.5}
+
+    def recommend_for_new_user(self, ratings, n=10, user_id=None):
+        helped = user_id is not None and self.new_user_weights["demographic"] > 0
+        return [Recommendation(20 if helped else 99, 1.0, "x")]
 
 
 class FakeHybrid(Recommender):
@@ -60,7 +72,19 @@ class ColdStartTests(unittest.TestCase):
         self.assertEqual(res[0]["ndcg@10"], 0.0)  # recommends only item 99
         self.assertGreater(res[1]["recall@10"], 0.0)  # item 20 is liked by user 1
         self.assertGreater(res[3]["recall@10"], res[1]["recall@10"])  # 20 and 21 together
-        self.assertIn("0 (popular)", format_cold_start(res))
+        self.assertIn("0 (no ratings)", format_cold_start(res))
+
+    def test_demographic_weight_and_split(self):
+        train, val = make_tables()
+        users, liked = pick_cold_users(train, val)
+        best, scores = pick_demographic_weight(FakeHybridWithM1(), train, val, users, liked,
+                                               weights=(0.0, 0.5, 1.0))
+        self.assertEqual(scores[0.0], 0.0)
+        self.assertGreater(scores[0.5], 0.0)
+        self.assertEqual(best, 0.5)  # equal to weight 1.0, so the smaller one is chosen
+        first, second = split_users(list(range(10)))
+        self.assertEqual(sorted(first + second), list(range(10)))
+        self.assertEqual(len(first), 5)
 
     def test_new_item_report(self):
         train, val = make_tables()
