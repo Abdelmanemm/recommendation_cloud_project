@@ -85,3 +85,11 @@ logs/
 
 # The Word version of the report is kept locally, not in Git (review on NBD-62)
 docs/report/*.docx
+
+# ---- Demo video recorder (R3): output and installs stay local ----
+docs/report/demo-video/videos/
+docs/report/demo-video/node_modules/
+docs/report/demo-video/.home/
+docs/report/demo-video/parts.txt
+*.mp4
+*.webm
