@@ -303,8 +303,12 @@ report sections with the project facts are in brackets.
   collaborative models know nothing about it. Our answer: demographic and
   popular items, then the M5 fold-in, and M3 for new items (4).
 - **User-based vs item-based collaborative filtering?** User-based finds
-  similar users; item-based finds similar items. We used item-based: there are
-  fewer items than users, and item similarities change less over time (3).
+  similar users; item-based finds similar items. We used item-based: item
+  similarities change less over time than user tastes, they can be computed
+  once at training, and they give a simple reason ("people who liked this also
+  liked that"). In the full dataset there are also far fewer items than users
+  (132,865 against 404,760), though in our 15% sample there are more items
+  than users (108,733 against 60,714) (1, 3).
 - **What is ALS, and why not gradient descent?** Fix the item numbers and
   solve the user numbers exactly, then the other way round. Each step is an
   exact solve, so there is **no learning rate to tune**; 5 rounds were enough
