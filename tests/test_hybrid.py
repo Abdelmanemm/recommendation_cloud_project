@@ -45,6 +45,16 @@ class SimilarModel(Recommender):
         return [Recommendation(item_id + 100, 0.9, "Similar to items you rated highly")]
 
 
+class ProductPageModel(Recommender):
+    """Like the real M3: similar_items() carries the product-page reason."""
+
+    def fit(self, train_data):
+        pass
+
+    def similar_items(self, item_id, n=10):
+        return [Recommendation(item_id + 100, 0.9, "Similar to this item")]
+
+
 class FoldInModel(ListModel):
     def recommend_for_new_user(self, ratings, n=10):
         return [Recommendation(7, 1.0, "fold-in")]
@@ -139,6 +149,22 @@ class HybridTests(unittest.TestCase):
         recs = h.recommend(2, n=5)  # user 2 liked items 1 and 2
         self.assertIn(101, [r.item_id for r in recs])
         self.assertIn("Similar to items you rated highly", [r.reason for r in recs])
+
+    def test_items_from_similar_items_carry_the_user_reason(self):
+        from recommender.hybrid import REASON_USER
+
+        self.assertEqual(REASON_USER, "Similar to items you rated highly")
+        h = self.make({"content": ProductPageModel(), "mf": FoldInModel([], "x")})
+        # new user path (what the home page uses)
+        recs = h.recommend_for_new_user([(3, 5), (4, 5)], n=10)
+        by_id = {r.item_id: r.reason for r in recs}
+        self.assertEqual(by_id[103], REASON_USER)
+        self.assertEqual(by_id[104], REASON_USER)
+        self.assertNotIn("Similar to this item", by_id.values())
+        # known user whose content model has no recommend(): same reason
+        recs = h.recommend(2, n=10)  # user 2 liked items 1 and 2
+        self.assertIn(101, [r.item_id for r in recs])
+        self.assertNotIn("Similar to this item", [r.reason for r in recs])
 
     def test_new_user_path(self):
         h = self.make({"mf": FoldInModel([], "x"), "content": SimilarModel()})
