@@ -1,3 +1,31 @@
+# Final results on the test set (R1, NBD-59)
+
+**Rule.** Every model was refitted on train + validation together (438,943 + 74,881 = 513,824 ratings) and scored once on the test set (47,655 users with at least one liked item, 4 or 5 stars). Nothing was tuned on test: each model and the hybrid use the settings chosen on the validation set. Each user's train and validation items are left out of their recommendations. All models are scored with the same tool (E1). The command is `python -m recommender.final_evaluation`.
+
+| Model | Precision@5 | Recall@5 | NDCG@5 | Precision@10 | Recall@10 | NDCG@10 | RMSE | MAE |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Popularity | 0.0011 | 0.0050 | 0.0033 | 0.0011 | 0.0100 | 0.0050 | - | - |
+| Global average rating | 0.0011 | 0.0050 | 0.0033 | 0.0011 | 0.0100 | 0.0050 | 1.3801 | 1.0521 |
+| Smoothed item average | 0.0011 | 0.0050 | 0.0033 | 0.0011 | 0.0100 | 0.0050 | 1.3587 | 1.0190 |
+| M1 demographic | 0.0012 | 0.0054 | 0.0034 | 0.0011 | 0.0100 | 0.0049 | - | - |
+| M3 content-based | 0.0032 | 0.0150 | 0.0098 | 0.0025 | 0.0237 | 0.0127 | - | - |
+| M4 collaborative filtering | 0.0021 | 0.0096 | 0.0071 | 0.0015 | 0.0134 | 0.0083 | 1.3536 | 0.9915 |
+| M5 matrix factorization | 0.0031 | 0.0140 | 0.0098 | 0.0023 | 0.0207 | 0.0120 | 1.2919 | 0.9141 |
+| **H1 hybrid** | **0.0038** | **0.0176** | **0.0118** | **0.0030** | **0.0269** | **0.0148** | 1.2919 | 0.9141 |
+| M2 knowledge-based | not scored: it answers filter questions, not "what for this user" | | | | | | | |
+
+**What the table shows**
+- **The hybrid is the best model on every ranking metric.** Its NDCG@10 (0.0148) is about 16% higher than the best single model (M3, 0.0127), 23% higher than M5 (0.0120) and about 3 times the popularity baseline (0.0050). This confirms the result on the validation set (0.0165 against 0.0144 for M3).
+- **M5 is the best rating predictor** (RMSE 1.2919, MAE 0.9141, against 1.3587 and 1.0190 for the best baseline). The hybrid takes its rating predictions from M5, so the two share these numbers.
+- **M1 does not beat popularity** (NDCG@10 0.0049 against 0.0050). The demographics are artificial, so they do not follow people's taste.
+- **M4 is the weakest of the learned models** on ranking (0.0083). Its rating error is only slightly better than the baselines. It has weight 0 in the hybrid.
+- **Test ratings are harder than validation ratings:** the RMSE of the global average is 1.3801 on test and 1.2903 on validation. Compare the models inside this table, not with the validation numbers.
+
+**Settings used (chosen on validation):** M5 with 100 factors for both parts, 5 iterations, ranking part with alpha 10, regularization 0.1 and a minimum of 5 ratings per item. The hybrid mixes M5 and M3 with equal weights and scaling by position, and M4 has weight 0. If the weights of the hybrid change after a new search that includes M1 and M4, this table is run again.
+
+# Validation results by task (used to choose the settings)
+
+
 ## NBD-48 — Content-based model (M3) validation results
 
 Evaluated with E1 using 438,943 training ratings and
