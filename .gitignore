@@ -82,3 +82,6 @@ desktop.ini
 # ---- Logs ----
 logs/
 *.log
+
+# The Word version of the report is kept locally, not in Git (review on NBD-62)
+docs/report/*.docx
