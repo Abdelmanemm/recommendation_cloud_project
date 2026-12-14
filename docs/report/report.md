@@ -11,7 +11,9 @@
 
 **Dataset:** Amazon Reviews 2023, Grocery and Gourmet Food (Hou et al., 2024)
 
-**Team:** see Appendix A for who did what.
+**Team:** Abdelmanem Mohamed, Mohamed Mahmoud, Mahmoud Ismail, Ahmed Belal,
+Omar Khaled, Mahmoud Ahmed, Mostafa Mahmoud, Dalia Mahmoud, Ali Abdalla (Cloud
+course only) and Ahmed Samy (Cloud course only).
 
 **Summary.** RecoMart is an online grocery shop that recommends products. It
 uses five recommendation approaches (demographic, knowledge-based,
@@ -708,32 +710,7 @@ connected to the real API in task F2.
    memory-mapped files, a managed PostgreSQL service, and a cache for the
    home page rows.
 
-# Appendix A: who did what
-
-Each task was a Linear issue with one owner, done on its own branch and merged
-through a reviewed pull request.
-
-| Area | Tasks | Owner |
-|---|---|---|
-| Repository, dataset download script, task board | T1, T4, T2 | Abdelmanem |
-| Model interface and data tables | T3 | Mohamed Mahmoud |
-| Data exploration, cleaning and sample, split | D1, D2, D3 | Ismail Elfeki |
-| Fake demographics, loading into PostgreSQL | D4, D5 | ab |
-| Evaluation tool | E1 | Mohamed Mahmoud |
-| Baselines | E2 | Dalia |
-| M1 demographic, M2 knowledge-based | M1, M2 | Dalia |
-| M3 content-based, M4 collaborative filtering | M3, M4 | Ismail Elfeki |
-| M5 matrix factorization | M5 | Mohamed Mahmoud |
-| Hybrid, cold start, final evaluation | H1, H2, R1 | Mohamed Mahmoud |
-| Database design, registration and login | B1 | Dalia |
-| API | B2 | Abdelmanem |
-| Trainer and model loading | B3 | Omar Semida |
-| App screens | F1 | Mahmoud Abozid |
-| Connecting the screens to the API | F2 | Abdelmanem |
-| Server, Docker Compose, deployment, run guide | O2, O1, O3, O4 | Abdelmanem |
-| This report | R2 | Abdelmanem |
-
-# Appendix B: references
+# Appendix: references
 
 - Hou, Y., Li, J., He, Z., Yan, A., Chen, X., and McAuley, J. (2024).
   *Bridging Language and Items for Retrieval and Recommendation.*
