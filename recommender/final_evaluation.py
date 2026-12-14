@@ -44,6 +44,11 @@ ROWS = [
     ("H1 hybrid", "hybrid"),
 ]
 
+# Settings chosen on validation that differ from the model's default in the registry.
+# M4: 50 neighbours (NBD-49, docs/results.md). M4 has weight 0 in the hybrid, so the
+# hybrid row does not depend on it.
+VALIDATION_SETTINGS = {"collaborative": {"n_neighbors": 50}}
+
 
 class AlreadyFitted:
     """Lets E1 score a model that is already trained: fit() does nothing."""
@@ -79,11 +84,15 @@ def build_and_fit(name, tables):
     if missing:
         print(f"  skipped {name}: needs the {', '.join(missing)} table", flush=True)
         return None
+    settings = {**spec.kwargs, **VALIDATION_SETTINGS.get(name, {})}
     try:
-        model = registry.build(spec)
+        model = registry.model_class(spec)(**settings)
     except registry.ModelNotAvailable as error:
         print(f"  skipped {name}: {error}", flush=True)
         return None
+    if name in VALIDATION_SETTINGS:
+        print("  settings: " + ", ".join(f"{key}={getattr(model, key)}"
+                                         for key in VALIDATION_SETTINGS[name]), flush=True)
     registry.fit(spec, model, tables)
     return model
 
