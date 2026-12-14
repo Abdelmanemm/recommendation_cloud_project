@@ -3,7 +3,8 @@
 The rule (decided on 10 Dec):
 * Refit every model on TRAIN + VALIDATION together.
 * Score ONCE on TEST. Nothing is tuned on test: the settings are the ones chosen
-  on the validation set (the defaults of each model and of the hybrid).
+  on the validation set: the defaults of each model and of the hybrid, except M4,
+  which uses 50 neighbours (see VALIDATION_SETTINGS).
 * Each user's train and validation items are left out of their recommendations
   (the models are fitted on train + validation, so exclude_seen does this).
 
