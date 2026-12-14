@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" font-family="DejaVu Sans, Arial, sans-serif" font-size="12">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b54d6"/>
+    </marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8a8ea0"/>
+    </marker>
+  </defs>
+  <style>
+    .box{fill:#f3f2ff;stroke:#5b54d6;stroke-width:1.4}
+    .job{fill:#fff;stroke:#8a8ea0;stroke-width:1.2;stroke-dasharray:5 3}
+    .vol{fill:#fff7ec;stroke:#e08a3c;stroke-width:1.2}
+    .ext{fill:#fff;stroke:#c9cbd6;stroke-width:1.2}
+    .t{fill:#1f2433;font-weight:bold}
+    .s{fill:#5d6273;font-size:10.5px}
+    .l{fill:#5b54d6;font-size:10.5px}
+    .lg{fill:#6b7080;font-size:10.5px}
+    .ln{stroke:#5b54d6;stroke-width:1.4;fill:none}
+    .lj{stroke:#8a8ea0;stroke-width:1.2;fill:none;stroke-dasharray:4 3}
+  </style>
+
+  <!-- outside -->
+  <rect class="ext" x="10" y="150" width="120" height="62" rx="8"/>
+  <text class="t" x="70" y="176" text-anchor="middle">Browser</text>
+  <text class="s" x="70" y="194" text-anchor="middle">React website</text>
+
+  <rect class="ext" x="160" y="150" width="120" height="62" rx="8"/>
+  <text class="t" x="220" y="172" text-anchor="middle">Cloudflare</text>
+  <text class="s" x="220" y="189" text-anchor="middle">HTTPS, DNS</text>
+  <text class="s" x="220" y="203" text-anchor="middle">recomart.azteac.com</text>
+  <path class="ln" d="M130 181 H158" marker-end="url(#a)"/>
+
+  <!-- EC2 frame -->
+  <rect x="300" y="18" width="450" height="372" rx="12" fill="none" stroke="#c9cbd6" stroke-width="1.2"/>
+  <text class="lg" x="314" y="38">AWS EC2, Ubuntu 24.04 (2 vCPU, 8 GB) · Docker Compose</text>
+  <path class="ln" d="M280 181 H318" marker-end="url(#a)"/>
+  <text class="l" x="284" y="172">:80</text>
+
+  <!-- web -->
+  <rect class="box" x="320" y="150" width="120" height="62" rx="8"/>
+  <text class="t" x="380" y="174" text-anchor="middle">web</text>
+  <text class="s" x="380" y="191" text-anchor="middle">Nginx + built site</text>
+  <text class="s" x="380" y="204" text-anchor="middle">only public port</text>
+
+  <!-- api -->
+  <rect class="box" x="480" y="150" width="120" height="62" rx="8"/>
+  <text class="t" x="540" y="174" text-anchor="middle">api</text>
+  <text class="s" x="540" y="191" text-anchor="middle">FastAPI, 1 worker</text>
+  <text class="s" x="540" y="204" text-anchor="middle">ModelStore</text>
+  <path class="ln" d="M440 181 H478" marker-end="url(#a)"/>
+  <text class="l" x="443" y="172">/api</text>
+
+  <!-- db -->
+  <rect class="box" x="640" y="150" width="100" height="62" rx="8"/>
+  <text class="t" x="690" y="174" text-anchor="middle">db</text>
+  <text class="s" x="690" y="191" text-anchor="middle">PostgreSQL 16</text>
+  <path class="ln" d="M600 181 H638" marker-end="url(#a)"/>
+
+  <!-- volumes -->
+  <rect class="vol" x="480" y="60" width="120" height="44" rx="8"/>
+  <text class="t" x="540" y="80" text-anchor="middle" font-size="11">models volume</text>
+  <text class="s" x="540" y="95" text-anchor="middle">versions/, CURRENT</text>
+  <path class="ln" d="M540 106 V148" marker-end="url(#a)"/>
+  <text class="l" x="546" y="132">reads (every 30 s)</text>
+
+  <rect class="vol" x="640" y="60" width="100" height="44" rx="8"/>
+  <text class="t" x="690" y="80" text-anchor="middle" font-size="11">pgdata volume</text>
+  <text class="s" x="690" y="95" text-anchor="middle">tables</text>
+  <path class="ln" d="M690 106 V148" marker-start="url(#a)"/>
+
+  <!-- jobs -->
+  <rect class="job" x="480" y="290" width="120" height="62" rx="8"/>
+  <text class="t" x="540" y="314" text-anchor="middle">trainer (job)</text>
+  <text class="s" x="540" y="331" text-anchor="middle">python -m</text>
+  <text class="s" x="540" y="344" text-anchor="middle">recommender.train</text>
+  <path class="lj" d="M600 305 H620 V240 H665 V214" marker-end="url(#g)"/>
+  <text class="lg" x="626" y="262">reads</text>
+  <text class="lg" x="626" y="275">ratings</text>
+  <path class="lj" d="M480 321 H472 V82 H478" marker-end="url(#g)"/>
+  <text class="lg" x="466" y="250" text-anchor="end">writes a new</text>
+  <text class="lg" x="466" y="263" text-anchor="end">model version</text>
+
+  <rect class="job" x="640" y="290" width="100" height="62" rx="8"/>
+  <text class="t" x="690" y="314" text-anchor="middle">loader (job)</text>
+  <text class="s" x="690" y="331" text-anchor="middle">Parquet → tables</text>
+  <path class="lj" d="M715 288 V214" marker-end="url(#g)"/>
+
+  <text class="lg" x="314" y="378">Solid: always running · Dashed: one-off jobs (docker compose run --rm)</text>
+</svg>
