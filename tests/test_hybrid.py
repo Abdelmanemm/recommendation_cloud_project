@@ -55,6 +55,14 @@ class ProductPageModel(Recommender):
         return [Recommendation(item_id + 100, 0.9, "Similar to this item")]
 
 
+class AskedForUser(ListModel):
+    """Remembers which user id it was asked about."""
+
+    def recommend(self, user_id, n=10, exclude_seen=True):
+        self.asked = (user_id, exclude_seen)
+        return super().recommend(user_id, n, exclude_seen)
+
+
 class FoldInModel(ListModel):
     def recommend_for_new_user(self, ratings, n=10):
         return [Recommendation(7, 1.0, "fold-in")]
@@ -165,6 +173,20 @@ class HybridTests(unittest.TestCase):
         recs = h.recommend(2, n=10)  # user 2 liked items 1 and 2
         self.assertIn(101, [r.item_id for r in recs])
         self.assertNotIn("Similar to this item", [r.reason for r in recs])
+
+    def test_new_user_gets_the_demographic_list_only_with_a_user_id(self):
+        demographic = AskedForUser([(70, 3.0), (71, 2.0)], "Popular with people like you")
+        h = self.make({"demographic": demographic})
+        without = [r.item_id for r in h.recommend_for_new_user([], n=5)]
+        self.assertNotIn(70, without)  # no user_id: M1 is not asked
+        self.assertFalse(hasattr(demographic, "asked"))
+        recs = h.recommend_for_new_user([], n=5, user_id=500)
+        self.assertIn(70, [r.item_id for r in recs])
+        self.assertEqual(demographic.asked, (500, False))
+        self.assertIn("Popular with people like you", [r.reason for r in recs])
+        h.new_user_weights["demographic"] = 0.0  # weight 0: the list adds nothing
+        recs = h.recommend_for_new_user([], n=5, user_id=500)
+        self.assertEqual([r.item_id for r in recs], [r.item_id for r in h.recommend_for_new_user([], n=5)])
 
     def test_new_user_path(self):
         h = self.make({"mf": FoldInModel([], "x"), "content": SimilarModel()})

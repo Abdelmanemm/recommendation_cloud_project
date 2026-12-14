@@ -53,7 +53,8 @@ DEFAULT_TIERS = {
     "few": {"content": 1.0, "demographic": 0.5, "popularity": 0.5},
     "many": {"mf": 1.0, "collaborative": 0.0, "content": 1.0},
 }
-DEFAULT_NEW_USER = {"mf": 1.0, "content": 1.0, "popularity": 0.25}
+# "demographic" is only used when the caller gives a user_id (H2 sets its weight).
+DEFAULT_NEW_USER = {"mf": 1.0, "content": 1.0, "popularity": 0.25, "demographic": 0.5}
 
 
 class Hybrid(Recommender):
@@ -123,12 +124,16 @@ class Hybrid(Recommender):
                  for name in weights if name == "popularity" or name in self.models}
         return self._combine(lists, weights, n, exclude)
 
-    def recommend_for_new_user(self, ratings, n=10) -> list[Recommendation]:
+    def recommend_for_new_user(self, ratings, n=10, user_id=None) -> list[Recommendation]:
         """Recommendations for a user who is not in the training data.
 
         `ratings` is a list of (item_id, rating) pairs (can be empty). Uses the
         fold-in of M5, similar items from M3 for the items the user liked, and
         popular items, mixed with `new_user_weights`.
+
+        `user_id` is optional. If it is given and the demographic model (M1) knows
+        the user's profile, the "popular with people like you" list of M1 is added
+        too. This helps most when `ratings` is empty. Without `user_id` nothing changes.
         """
         ratings = [(_key(i), r) for i, r in ratings]
         exclude = {i for i, _ in ratings}
@@ -140,6 +145,10 @@ class Hybrid(Recommender):
         liked = [i for i, r in ratings if r >= self.liked_threshold]
         if content is not None and liked:
             lists["content"] = self._from_similar_items(content, liked)
+        demographic = self.models.get("demographic")
+        if user_id is not None and demographic is not None and demographic.supports("recommend"):
+            lists["demographic"] = demographic.recommend(
+                _key(user_id), n=self.pool_size, exclude_seen=False)
         lists["popularity"] = self._popularity_list(exclude)
         return self._combine(lists, self.new_user_weights, n, exclude)
 

@@ -87,3 +87,24 @@ scaling by position). M1 and M4 are not merged yet and are not included.
 
 The hybrid is better than the best single model (M3, NDCG@10 0.0144) and than M5
 (0.0126). RMSE and MAE come from M5. See docs/hybrid-note.md.
+
+## NBD-57 - H2 cold-start results (simulated new users)
+
+3,000 validation users with at least 3 training ratings and a liked validation
+item. Their training ratings were removed before training. The hybrid (M5, M3 and
+M4 trained; M1 used only through the demographic list) gets only the first k
+training ratings (by time) through recommend_for_new_user(). The demographic weight
+(0.5) was chosen on one half of the users. Scored on the other 1,500 users, on their
+validation ratings.
+
+| Known ratings | Precision@10 | Recall@10 | NDCG@10 | With M1: Precision@10 | Recall@10 | NDCG@10 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 (no ratings) | 0.0010 | 0.0086 | 0.0043 | 0.0009 | 0.0079 | 0.0041 |
+| 1 | 0.0013 | 0.0126 | 0.0067 | 0.0015 | 0.0139 | 0.0068 |
+| 3 | 0.0019 | 0.0187 | 0.0102 | 0.0021 | 0.0197 | 0.0100 |
+
+The first columns are the hybrid without the demographic list, the last three with it.
+M1 adds nothing measurable (the demographics are artificial).
+
+New items: 12,864 of 108,733 items (11.8%) have no ratings in this run, and
+M3 found similar items for all 200 sampled ones. See docs/cold-start-note.md.
