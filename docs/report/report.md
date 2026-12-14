@@ -441,7 +441,7 @@ users and the results are reported on the other 1,500.
 
 *Figure 2. Cold start: NDCG@10 for simulated new users by the number of ratings they gave (1,500 users).*
 
-| Known ratings | Precision@10 | Recall@10 | NDCG@10 | With M1: NDCG@10 |
+| Known ratings | Precision@10 | Recall@10 | NDCG@10 | With M1 (weight 0.25): NDCG@10 |
 |---|---:|---:|---:|---:|
 | 0 | 0.0010 | 0.0086 | 0.0043 | 0.0041 |
 | 1 | 0.0013 | 0.0126 | 0.0067 | 0.0068 |
