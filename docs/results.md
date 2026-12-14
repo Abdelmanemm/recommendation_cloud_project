@@ -9,7 +9,7 @@
 | Smoothed item average | 0.0011 | 0.0050 | 0.0033 | 0.0011 | 0.0100 | 0.0050 | 1.3587 | 1.0190 |
 | M1 demographic | 0.0012 | 0.0054 | 0.0034 | 0.0011 | 0.0100 | 0.0049 | - | - |
 | M3 content-based | 0.0032 | 0.0150 | 0.0098 | 0.0025 | 0.0237 | 0.0127 | - | - |
-| M4 collaborative filtering | 0.0021 | 0.0096 | 0.0071 | 0.0015 | 0.0134 | 0.0083 | 1.3536 | 0.9915 |
+| M4 collaborative filtering | 0.0022 | 0.0097 | 0.0072 | 0.0015 | 0.0138 | 0.0085 | 1.3563 | 0.9886 |
 | M5 matrix factorization | 0.0031 | 0.0140 | 0.0098 | 0.0023 | 0.0207 | 0.0120 | 1.2919 | 0.9141 |
 | **H1 hybrid** | **0.0038** | **0.0176** | **0.0118** | **0.0030** | **0.0269** | **0.0148** | 1.2919 | 0.9141 |
 | M2 knowledge-based | not scored: it answers filter questions, not "what for this user" | | | | | | | |
@@ -18,10 +18,10 @@
 - **The hybrid is the best model on every ranking metric.** Its NDCG@10 (0.0148) is about 16% higher than the best single model (M3, 0.0127), 23% higher than M5 (0.0120) and about 3 times the popularity baseline (0.0050). This confirms the result on the validation set (0.0165 against 0.0144 for M3).
 - **M5 is the best rating predictor** (RMSE 1.2919, MAE 0.9141, against 1.3587 and 1.0190 for the best baseline). The hybrid takes its rating predictions from M5, so the two share these numbers.
 - **M1 does not beat popularity** (NDCG@10 0.0049 against 0.0050). The demographics are artificial, so they do not follow people's taste.
-- **M4 is the weakest of the learned models** on ranking (0.0083). Its rating error is only slightly better than the baselines. It has weight 0 in the hybrid.
+- **M4 is the weakest of the learned models** on ranking (0.0085, with the 50 neighbours chosen on validation). Its rating error is only slightly better than the baselines. It has weight 0 in the hybrid.
 - **Test ratings are harder than validation ratings:** the RMSE of the global average is 1.3801 on test and 1.2903 on validation. Compare the models inside this table, not with the validation numbers.
 
-**Settings used (chosen on validation):** M5 with 100 factors for both parts, 5 iterations, ranking part with alpha 10, regularization 0.1 and a minimum of 5 ratings per item. The hybrid mixes M5 and M3 with equal weights and scaling by position, and M4 has weight 0. If the weights of the hybrid change after a new search that includes M1 and M4, this table is run again.
+**Settings used (chosen on validation):** M4 with 50 neighbours (cosine similarity). M5 with 100 factors for both parts, 5 iterations, ranking part with alpha 10, regularization 0.1 and a minimum of 5 ratings per item. The hybrid mixes M5 and M3 with equal weights and scaling by position, and M4 has weight 0. If the weights of the hybrid change after a new search that includes M1 and M4, this table is run again.
 
 # Validation results by task (used to choose the settings)
 
@@ -116,14 +116,18 @@ scaling by position). M1 and M4 are not merged yet and are not included.
 The hybrid is better than the best single model (M3, NDCG@10 0.0144) and than M5
 (0.0126). RMSE and MAE come from M5. See docs/hybrid-note.md.
 
+The hybrid's weights were tuned and scored on the same validation set, so this number
+is a little optimistic. The R1 test table at the top of this file is the unbiased result.
+
 ## NBD-57 - H2 cold-start results (simulated new users)
 
 3,000 validation users with at least 3 training ratings and a liked validation
 item. Their training ratings were removed before training. The hybrid (M5, M3 and
 M4 trained; M1 used only through the demographic list) gets only the first k
 training ratings (by time) through recommend_for_new_user(). The demographic weight
-(0.5) was chosen on one half of the users. Scored on the other 1,500 users, on their
-validation ratings.
+was chosen on one half of the users: 0.25 and 0.5 tied (0.0072), and a tie picks the
+smaller weight, so the "With M1" columns use 0.25. The hybrid's default stays 0.5.
+Scored on the other 1,500 users, on their validation ratings.
 
 | Known ratings | Precision@10 | Recall@10 | NDCG@10 | With M1: Precision@10 | Recall@10 | NDCG@10 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

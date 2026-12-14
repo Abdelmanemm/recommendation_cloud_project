@@ -132,12 +132,14 @@ def main(argv=None):
     parser.add_argument("--train", required=True)
     parser.add_argument("--val", required=True)
     parser.add_argument("--items", required=True)
-    parser.add_argument("--users", default="data/clean/users.parquet")
+    parser.add_argument("--users", default="data/clean/users_demographics.parquet")
     parser.add_argument("--max-users", type=int, default=3000)
     args = parser.parse_args(argv)
 
     train, val, items = read_table(args.train), read_table(args.val), read_table(args.items)
     users_table = read_table(args.users) if os.path.exists(args.users) else None
+    if users_table is None:
+        print(f"No users table at {args.users}: M1 (the demographic list) is skipped.", flush=True)
 
     users, liked = pick_cold_users(train, val, max_users=args.max_users)
     print(f"{len(users)} simulated new users. Training the hybrid without their ratings ...",

@@ -69,6 +69,13 @@ class FinalEvaluationTests(unittest.TestCase):
         recs = {r.item_id for r in model.recommend(user, n=30)}
         self.assertFalse(seen & recs)
 
+    def test_m4_uses_the_neighbour_count_chosen_on_validation(self):
+        from recommender.final_evaluation import build_and_fit
+
+        train, val, _ = tables()
+        model = build_and_fit("collaborative", {"ratings": pd.concat([train, val])})
+        self.assertEqual(model.n_neighbors, 50)
+
     def test_table_has_every_row_and_the_m2_note(self):
         text = format_table([("Popularity", {"precision@5": 0.1, "recall@5": 0.2, "ndcg@5": 0.3,
                                              "precision@10": 0.1, "recall@10": 0.2,
