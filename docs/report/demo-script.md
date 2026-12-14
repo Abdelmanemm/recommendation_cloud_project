@@ -39,7 +39,7 @@ If the server or the network fails, play the **backup video** instead (see
 | Account | What it is for | Where the password is |
 |---|---|---|
 | **Fresh sign-up**, for example `demo.1512@example.com` | The live new-user part (cold start). Use a new address each run: an address can be registered once. | Make one up on the day. |
-| **Prepared user** | Backup for the rating part, and to show the M4 row. It has 5 coffee ratings and was retrained, so it has all rows. | `demo-user-credentials`, in the project folder next to the repo (not in Git). |
+| **Prepared user**, `video.12141253@example.com` | Backup for the rating part, and to show the M4 row. It rated 5 coffee items (in the backup video) and the models were retrained on 14 Dec, so it has all five rows. | `demo-user-credentials`, in the project folder next to the repo (not in Git). |
 | **Admin**, `admin@rec-cloud.app` | Adding a new item. | On the server: `/srv/rec-cloud/admin-credentials` (`ssh rec-cloud`). |
 
 **Known issue (won't fix):** the "Admin" button shows for every signed-in
@@ -183,7 +183,8 @@ A new row "Picked for you based on your taste" has appeared.
 > to know this user.
 
 **Optional (if time):** sign out, sign in with the **prepared user**, and show
-the "People with similar taste also liked" row. That account was retrained.
+the "People with similar taste also liked" row (reason "Customers like you
+also liked this"). The models were retrained after that account rated.
 
 ### 7. Admin adds a new item: item cold start (1 min)
 

@@ -299,7 +299,7 @@ if (part === 'part1') {
 
   await caption('The server: GET /api/health', 'Database and models loaded, with the model version from the retrain')
   await page.goto(`${SITE}/api/health`, { waitUntil: 'load' })
-  await page.evaluate(() => { document.body.style.fontSize = '24px'; document.body.style.padding = '40px' })
+  await page.evaluate(() => { document.body.style.zoom = '2.2'; document.body.style.padding = '30px'; document.body.style.whiteSpace = 'pre-wrap' })
   await caption('The server: GET /api/health', 'Database and models loaded, with the model version from the retrain')
   await pause(5000)
 
